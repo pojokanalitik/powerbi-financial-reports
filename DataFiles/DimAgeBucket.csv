@@ -1,0 +1,6 @@
+BucketKey,Bucket,MinDays,MaxDays
+1,Not yet due,-9999,0
+2,1-30 days,1,30
+3,31-60 days,31,60
+4,61-90 days,61,90
+5,Over 90 days,91,9999

@@ -1,0 +1,33 @@
+/// Which accounts feed each statement line. Add a row here to change a statement.
+table MapLineAccount
+	isHidden
+	lineageTag: 1b67538c-ae58-4a00-bcbb-209a79ddedc7
+
+	column LineKey
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 62c0acc6-2282-48c8-80ad-4906a15373b0
+		summarizeBy: none
+		sourceColumn: LineKey
+
+	column AccountKey
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 3563a390-51ca-4770-b93f-76555d1e78ff
+		summarizeBy: none
+		sourceColumn: AccountKey
+
+	partition MapLineAccount-partition = m
+		mode: import
+		source =
+				let
+				    Source = Csv.Document(File.Contents(DataFolderPath & "MapLineAccount.csv"), [Delimiter = ",", Encoding = 65001, QuoteStyle = QuoteStyle.Csv]),
+				    #"Promoted Headers" = Table.PromoteHeaders(Source, [PromoteAllScalars = true]),
+				    #"Changed Type" = Table.TransformColumnTypes(#"Promoted Headers", {{"LineKey", Int64.Type}, {"AccountKey", Int64.Type}}, "en-US")
+				in
+				    #"Changed Type"
+
+	annotation PBI_ResultType = Table
+

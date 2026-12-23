@@ -1,0 +1,46 @@
+KPIKey,Page,Slot,KPI,Unit,FormatText,BetterWhen,CompareMode
+1,Executive,1,Revenue,Money,"$#,##0,,.00""m"";-$#,##0,,.00""m""",1,Toggle
+2,Executive,2,EBITDA,Money,"$#,##0,,.00""m"";-$#,##0,,.00""m""",1,Toggle
+3,Executive,3,Net profit,Money,"$#,##0,,.00""m"";-$#,##0,,.00""m""",1,Toggle
+4,Executive,4,Free cash flow,Money,"$#,##0,,.00""m"";-$#,##0,,.00""m""",1,Toggle
+5,Executive,5,Cash and deposits,Money,"$#,##0,,.00""m"";-$#,##0,,.00""m""",1,Toggle
+11,P&L,1,Revenue,Money,"$#,##0,,.00""m"";-$#,##0,,.00""m""",1,Toggle
+12,P&L,2,Gross profit,Money,"$#,##0,,.00""m"";-$#,##0,,.00""m""",1,Toggle
+13,P&L,3,EBITDA,Money,"$#,##0,,.00""m"";-$#,##0,,.00""m""",1,Toggle
+14,P&L,4,Net profit,Money,"$#,##0,,.00""m"";-$#,##0,,.00""m""",1,Toggle
+21,Drivers,1,Volume effect,Impact,"$#,##0,,.00""m"";-$#,##0,,.00""m""",1,None
+22,Drivers,2,Price effect,Impact,"$#,##0,,.00""m"";-$#,##0,,.00""m""",1,None
+23,Drivers,3,Direct cost effect,Impact,"$#,##0,,.00""m"";-$#,##0,,.00""m""",1,None
+24,Drivers,4,Overhead effect,Impact,"$#,##0,,.00""m"";-$#,##0,,.00""m""",1,None
+31,Profitability,1,Gross margin,Percent,0.0%,1,Toggle
+32,Profitability,2,EBITDA margin,Percent,0.0%,1,Toggle
+33,Profitability,3,Operating margin,Percent,0.0%,1,Toggle
+34,Profitability,4,Net margin,Percent,0.0%,1,Toggle
+41,Planning,1,Full-year revenue outlook,Money,"$#,##0,,.00""m"";-$#,##0,,.00""m""",1,Full year
+42,Planning,2,Full-year EBITDA outlook,Money,"$#,##0,,.00""m"";-$#,##0,,.00""m""",1,Full year
+43,Planning,3,Full-year net profit outlook,Money,"$#,##0,,.00""m"";-$#,##0,,.00""m""",1,Full year
+44,Planning,4,EBITDA margin outlook,Percent,0.0%,1,Full year
+51,Balance sheet,1,Total assets,Money,"$#,##0,,.00""m"";-$#,##0,,.00""m""",0,Toggle
+52,Balance sheet,2,Net working capital,Money,"$#,##0,,.00""m"";-$#,##0,,.00""m""",-1,Toggle
+53,Balance sheet,3,Net debt,Money,"$#,##0,,.00""m"";-$#,##0,,.00""m""",-1,Toggle
+54,Balance sheet,4,Total equity,Money,"$#,##0,,.00""m"";-$#,##0,,.00""m""",1,Toggle
+61,Cash flow,1,Operating cash flow,Money,"$#,##0,,.00""m"";-$#,##0,,.00""m""",1,Toggle
+62,Cash flow,2,Capital expenditure,Money,"$#,##0,,.00""m"";-$#,##0,,.00""m""",-1,Toggle
+63,Cash flow,3,Free cash flow,Money,"$#,##0,,.00""m"";-$#,##0,,.00""m""",1,Toggle
+64,Cash flow,4,Cash conversion,Percent,0.0%,1,Toggle
+71,Liquidity,1,Cash and deposits,Money,"$#,##0,,.00""m"";-$#,##0,,.00""m""",1,Toggle
+72,Liquidity,2,Undrawn credit lines,Money,"$#,##0,,.00""m"";-$#,##0,,.00""m""",1,Prior year
+73,Liquidity,3,Total liquidity,Money,"$#,##0,,.00""m"";-$#,##0,,.00""m""",1,Prior year
+74,Liquidity,4,"Lowest cash, next 13 weeks",Money,"$#,##0,,.00""m"";-$#,##0,,.00""m""",1,Prior year
+81,Receivables,1,Open receivables,Money,"$#,##0,,.00""m"";-$#,##0,,.00""m""",-1,Prior year
+82,Receivables,2,Overdue,Money,"$#,##0,,.00""m"";-$#,##0,,.00""m""",-1,Prior year
+83,Receivables,3,Overdue share,Percent,0.0%,-1,Prior year
+84,Receivables,4,Days sales outstanding,Days,"#,##0"" days""",-1,Toggle
+91,Payables,1,Open payables,Money,"$#,##0,,.00""m"";-$#,##0,,.00""m""",0,Prior year
+92,Payables,2,Overdue,Money,"$#,##0,,.00""m"";-$#,##0,,.00""m""",-1,Prior year
+93,Payables,3,Paid on time,Percent,0.0%,1,Prior year
+94,Payables,4,Days payables outstanding,Days,"#,##0"" days""",1,Toggle
+101,Ratios,1,Return on equity,Percent,0.0%,1,Prior year
+102,Ratios,2,Current ratio,Ratio,"0.00""x""",1,Prior year
+103,Ratios,3,Net debt to EBITDA,Ratio,"0.00""x""",-1,Prior year
+104,Ratios,4,Cash conversion cycle,Days,"#,##0"" days""",-1,Prior year

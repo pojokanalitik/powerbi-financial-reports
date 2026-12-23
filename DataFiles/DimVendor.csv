@@ -1,0 +1,33 @@
+VendorKey,Vendor,SpendCategory,PaymentTermsDays
+501,Archipelago Steel Supply,Materials,60
+502,Nusa Bearings & Drives,Materials,30
+503,Pacific Alloy Traders,Materials,30
+504,Garuda Polymer Works,Materials,30
+505,Eastgate Electronics,Materials,45
+506,Formline Castings,Materials,30
+507,Volta Motor Components,Materials,60
+508,Hexa Fasteners,Materials,45
+509,Delta Hydraulics,Materials,45
+510,Sunda Chemicals,Materials,30
+511,Bluewave Shipping Lines,Freight,30
+512,Merpati Cargo Express,Freight,45
+513,Overland Haulage Partners,Freight,30
+514,PortLink Forwarding,Freight,30
+515,FieldServe Technicians,Service partners,60
+516,CloudBridge Hosting,Service partners,45
+517,Apex Contract Engineers,Service partners,45
+518,Integra Systems Partners,Service partners,45
+519,Brightside Media,Marketing,30
+520,Studio Kencana,Marketing,30
+521,Expo Asia Events,Marketing,45
+522,Meridian Property Leasing,Facilities,60
+523,Citra Utilities,Facilities,30
+524,Safeguard Insurance Brokers,Facilities,60
+525,Northstar Software,IT,60
+526,Kelapa Networks,IT,60
+527,Sentinel Cyber,IT,30
+528,Harcourt Lane Advisory,Professional fees,45
+529,Wijaya & Partners Law,Professional fees,45
+530,StoreRight Warehousing,Warehousing,30
+531,Depot Nine,Warehousing,30
+532,Kinetic Test Labs,R&D,45

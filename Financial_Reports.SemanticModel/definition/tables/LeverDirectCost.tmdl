@@ -1,0 +1,22 @@
+/// Scenario slider for the Planning page.
+table LeverDirectCost
+	lineageTag: f26e4997-2f4f-4fed-8132-840b91f9526a
+
+	column 'Direct cost change %'
+		dataType: int64
+		formatString: 0
+		lineageTag: ca0b6877-7c4a-432f-9edb-27134557da2c
+		summarizeBy: none
+		sourceColumn: Direct cost change %
+
+		extendedProperty ParameterMetadata =
+				{
+				  "version": 0
+				}
+
+	partition LeverDirectCost-partition = m
+		mode: import
+		source = #table(type table [#"Direct cost change %" = Int64.Type], List.Transform(List.Numbers(-15, 31), each {_}))
+
+	annotation PBI_ResultType = Table
+

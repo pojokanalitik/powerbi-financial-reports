@@ -1,0 +1,80 @@
+/// Layout of the P&L, balance sheet and cash flow statement. One row per printed line.
+table DimLine
+	lineageTag: 635850a1-1b21-489b-904e-3f0739b7013b
+
+	column LineKey
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: fb524b10-936d-4428-a1f7-81a06af22539
+		summarizeBy: none
+		sourceColumn: LineKey
+
+	column LineNo
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 49b5e634-4cac-430b-aaaf-9edf587d357d
+		summarizeBy: none
+		sourceColumn: LineNo
+
+	column Line
+		dataType: string
+		lineageTag: efcd4988-6640-476e-816b-17e265433c53
+		summarizeBy: none
+		sourceColumn: Line
+		sortByColumn: LineNo
+
+	column ShortLine
+		dataType: string
+		lineageTag: 9261d56a-bc83-47b8-a506-7678e251a0b3
+		summarizeBy: none
+		sourceColumn: ShortLine
+		sortByColumn: LineNo
+
+	column Statement
+		dataType: string
+		lineageTag: dc8d5a71-d83b-4a16-87d1-acd700be62b7
+		summarizeBy: none
+		sourceColumn: Statement
+
+	column Section
+		dataType: string
+		lineageTag: b06d8aa2-5a5a-4627-af89-fc92f93dd281
+		summarizeBy: none
+		sourceColumn: Section
+
+	column LineType
+		dataType: string
+		lineageTag: 4d4b84d6-eda9-4131-9b62-79c720c1cc7d
+		summarizeBy: none
+		sourceColumn: LineType
+
+	column DisplaySign
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 7af5b8f0-36e8-4fc4-b5c7-ec1f73383a84
+		summarizeBy: none
+		sourceColumn: DisplaySign
+
+	column Tone
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 4502ff05-4a52-4d59-9373-644a5cc14118
+		summarizeBy: none
+		sourceColumn: Tone
+
+	partition DimLine-partition = m
+		mode: import
+		source =
+				let
+				    Source = Csv.Document(File.Contents(DataFolderPath & "DimLine.csv"), [Delimiter = ",", Encoding = 65001, QuoteStyle = QuoteStyle.Csv]),
+				    #"Promoted Headers" = Table.PromoteHeaders(Source, [PromoteAllScalars = true]),
+				    #"Changed Type" = Table.TransformColumnTypes(#"Promoted Headers", {{"LineKey", Int64.Type}, {"LineNo", Int64.Type}, {"Line", type text}, {"ShortLine", type text}, {"Statement", type text}, {"Section", type text}, {"LineType", type text}, {"DisplaySign", Int64.Type}, {"Tone", Int64.Type}}, "en-US")
+				in
+				    #"Changed Type"
+
+	annotation PBI_ResultType = Table
+

@@ -1,0 +1,65 @@
+/// Budget (all accounts) and forecast (P&L accounts), same sign as FactGL.
+table FactPlan
+	lineageTag: 3090e598-37cb-41ef-8fc5-dc1319d8fb7e
+
+	column Scenario
+		dataType: string
+		isHidden
+		lineageTag: eca54f82-d06c-447d-bf47-21083fb35db8
+		summarizeBy: none
+		sourceColumn: Scenario
+
+	column Date
+		dataType: dateTime
+		isHidden
+		formatString: dd mmm yyyy
+		lineageTag: aeba817c-a08b-4be2-9a03-99ee0b96a471
+		summarizeBy: none
+		sourceColumn: Date
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column EntityKey
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 73c8d092-f371-40ee-b43f-a21f5120ecb3
+		summarizeBy: none
+		sourceColumn: EntityKey
+
+	column AccountKey
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: f516b7e5-e8ad-4cd0-b793-ed251eda9e1c
+		summarizeBy: none
+		sourceColumn: AccountKey
+
+	column SegmentKey
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 5e510118-0176-40ed-a341-342d84b09576
+		summarizeBy: none
+		sourceColumn: SegmentKey
+
+	column Amount
+		dataType: decimal
+		isHidden
+		formatString: #,##0.00
+		lineageTag: 3105b94c-6de2-470a-a7a4-50c1212b361b
+		summarizeBy: none
+		sourceColumn: Amount
+
+	partition FactPlan-partition = m
+		mode: import
+		source =
+				let
+				    Source = Csv.Document(File.Contents(DataFolderPath & "FactPlan.csv"), [Delimiter = ",", Encoding = 65001, QuoteStyle = QuoteStyle.Csv]),
+				    #"Promoted Headers" = Table.PromoteHeaders(Source, [PromoteAllScalars = true]),
+				    #"Changed Type" = Table.TransformColumnTypes(#"Promoted Headers", {{"Scenario", type text}, {"Date", type date}, {"EntityKey", Int64.Type}, {"AccountKey", Int64.Type}, {"SegmentKey", Int64.Type}, {"Amount", Currency.Type}}, "en-US")
+				in
+				    #"Changed Type"
+
+	annotation PBI_ResultType = Table
+

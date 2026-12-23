@@ -1,0 +1,31 @@
+/// Week numbers of the 13-week cash forecast.
+table DimWeek
+	lineageTag: 60f7098b-0782-484f-b18a-794473fbb02c
+
+	column WeekNo
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: a1806f8b-fa20-4667-aec9-abba58f7fc63
+		summarizeBy: none
+		sourceColumn: WeekNo
+
+	column Week
+		dataType: string
+		lineageTag: 8f1bfd32-98ca-4a22-9ab0-7dd3e72ae3d4
+		summarizeBy: none
+		sourceColumn: Week
+		sortByColumn: WeekNo
+
+	partition DimWeek-partition = m
+		mode: import
+		source =
+				let
+				    Source = Csv.Document(File.Contents(DataFolderPath & "DimWeek.csv"), [Delimiter = ",", Encoding = 65001, QuoteStyle = QuoteStyle.Csv]),
+				    #"Promoted Headers" = Table.PromoteHeaders(Source, [PromoteAllScalars = true]),
+				    #"Changed Type" = Table.TransformColumnTypes(#"Promoted Headers", {{"WeekNo", Int64.Type}, {"Week", type text}}, "en-US")
+				in
+				    #"Changed Type"
+
+	annotation PBI_ResultType = Table
+

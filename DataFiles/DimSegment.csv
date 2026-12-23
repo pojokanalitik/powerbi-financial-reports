@@ -1,0 +1,6 @@
+SegmentKey,Segment,SegmentType
+1,Industrial Equipment,Product
+2,Parts & Consumables,Product
+3,Maintenance Services,Service
+4,Digital Solutions,Service
+9,Corporate,Unallocated

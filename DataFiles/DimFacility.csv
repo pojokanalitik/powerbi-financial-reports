@@ -1,0 +1,9 @@
+FacilityKey,Facility,FacilityType,Lender,MaturityDate,InterestRatePct
+1,Indonesia revolving facility,Revolving credit,Bank Alpha,2027-06-30,7.4
+2,Indonesia term loan,Term loan,Bank Alpha,2029-12-31,7.0
+3,Singapore revolving facility,Revolving credit,Bank Bravo,2027-12-31,6.6
+4,Singapore term loan,Term loan,Bank Bravo,2030-03-31,6.4
+5,Malaysia revolving facility,Revolving credit,Bank Charlie,2027-03-31,6.9
+6,Malaysia term loan,Term loan,Bank Charlie,2028-09-30,6.8
+7,Australia revolving facility,Revolving credit,Bank Delta,2028-06-30,7.6
+8,Australia term loan,Term loan,Bank Delta,2029-06-30,7.3

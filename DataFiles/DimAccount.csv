@@ -1,0 +1,46 @@
+AccountKey,AccountName,Statement,AccountGroup,PLLevel,IsCash,BSClass,CFClass
+4000,Equipment sales,P&L,Product revenue,1,0,Equity,Operating
+4010,Parts and consumables sales,P&L,Product revenue,1,0,Equity,Operating
+4020,Returns and discounts,P&L,Product revenue,1,0,Equity,Operating
+4100,Maintenance contracts,P&L,Service revenue,1,0,Equity,Operating
+4110,Digital subscriptions,P&L,Service revenue,1,0,Equity,Operating
+5000,Materials,P&L,Direct costs,2,0,Equity,Operating
+5010,Direct labour,P&L,Direct costs,2,0,Equity,Operating
+5020,Freight and logistics,P&L,Direct costs,2,0,Equity,Operating
+5030,Service delivery partners,P&L,Direct costs,2,0,Equity,Operating
+6000,Sales salaries and commissions,P&L,Selling expenses,3,0,Equity,Operating
+6010,Marketing and advertising,P&L,Selling expenses,3,0,Equity,Operating
+6020,Travel and client events,P&L,Selling expenses,3,0,Equity,Operating
+6100,Administrative salaries,P&L,Administration,3,0,Equity,Operating
+6110,Rent and utilities,P&L,Administration,3,0,Equity,Operating
+6120,IT and software,P&L,Administration,3,0,Equity,Operating
+6130,Professional fees,P&L,Administration,3,0,Equity,Operating
+6140,Insurance and office,P&L,Administration,3,0,Equity,Operating
+6200,Warehousing,P&L,Other operating expenses,3,0,Equity,Operating
+6210,Research and development,P&L,Other operating expenses,3,0,Equity,Operating
+6220,Expected credit losses,P&L,Other operating expenses,3,0,Equity,Operating
+6300,Depreciation,P&L,Depreciation and amortisation,4,0,Equity,Operating
+6310,Amortisation,P&L,Depreciation and amortisation,4,0,Equity,Operating
+7000,Interest expense,P&L,Net finance costs,5,0,Equity,Operating
+7010,Interest income,P&L,Net finance costs,5,0,Equity,Operating
+8000,Income tax expense,P&L,Income tax,6,0,Equity,Operating
+1000,Cash at bank,Balance sheet,Cash and deposits,0,1,Current assets,Cash
+1010,Short-term deposits,Balance sheet,Cash and deposits,0,1,Current assets,Cash
+1100,Trade receivables,Balance sheet,Trade receivables,0,0,Current assets,Operating
+1110,Allowance for credit losses,Balance sheet,Trade receivables,0,0,Current assets,Operating
+1200,Inventories,Balance sheet,Inventories,0,0,Current assets,Operating
+1300,Prepayments,Balance sheet,Prepayments,0,0,Current assets,Operating
+1500,Property and equipment at cost,Balance sheet,Property and equipment,0,0,Non-current assets,Investing
+1510,Accumulated depreciation,Balance sheet,Property and equipment,0,0,Non-current assets,Operating
+1600,Intangibles at cost,Balance sheet,Intangible assets,0,0,Non-current assets,Investing
+1610,Accumulated amortisation,Balance sheet,Intangible assets,0,0,Non-current assets,Operating
+2000,Trade payables,Balance sheet,Trade payables,0,0,Current liabilities,Operating
+2010,Accrued expenses,Balance sheet,Accrued expenses,0,0,Current liabilities,Operating
+2020,Income tax payable,Balance sheet,Income tax payable,0,0,Current liabilities,Operating
+2030,Deferred revenue,Balance sheet,Deferred revenue,0,0,Current liabilities,Operating
+2100,Revolving credit drawn,Balance sheet,Short-term borrowings,0,0,Current liabilities,Financing
+2500,Term loans,Balance sheet,Long-term borrowings,0,0,Non-current liabilities,Financing
+2510,Employee benefit obligations,Balance sheet,Employee benefits,0,0,Non-current liabilities,Operating
+3000,Share capital,Balance sheet,Share capital,0,0,Equity,Financing
+3100,Retained earnings brought forward,Balance sheet,Retained earnings,0,0,Equity,Operating
+3200,Dividends,Balance sheet,Retained earnings,0,0,Equity,Financing

@@ -1,0 +1,47 @@
+model Model
+	culture: en-US
+	defaultPowerBIDataSourceVersion: powerBI_V3
+	discourageImplicitMeasures
+	sourceQueryCulture: en-US
+	dataAccessOptions
+		legacyRedirects
+		returnErrorValuesAsNull
+
+annotation PBI_QueryOrder = ["DataFolderPath", "DimDate", "DimPeriod", "DimEntity", "DimSegment", "DimAccount", "DimLine", "MapLineAccount", "DimCustomer", "DimVendor", "DimFacility", "DimWeek", "DimRatio", "DimAgeBucket", "DimDueBucket", "DimKPI", "DimInsight", "FactGL", "FactPlan", "FactVolume", "FactReceivable", "FactPayable", "FactFacility", "FactCashForecast", "DimView", "DimCompare", "LeverRevenue", "LeverDirectCost", "LeverOverhead", "_Measures"]
+
+annotation __PBI_TimeIntelligenceEnabled = 0
+
+annotation PBI_ProTooling = ["DevMode"]
+
+ref table DimDate
+ref table DimPeriod
+ref table DimEntity
+ref table DimSegment
+ref table DimAccount
+ref table DimLine
+ref table MapLineAccount
+ref table DimCustomer
+ref table DimVendor
+ref table DimFacility
+ref table DimWeek
+ref table DimRatio
+ref table DimAgeBucket
+ref table DimDueBucket
+ref table DimKPI
+ref table DimInsight
+ref table FactGL
+ref table FactPlan
+ref table FactVolume
+ref table FactReceivable
+ref table FactPayable
+ref table FactFacility
+ref table FactCashForecast
+ref table DimView
+ref table DimCompare
+ref table LeverRevenue
+ref table LeverDirectCost
+ref table LeverOverhead
+ref table _Measures
+
+ref cultureInfo en-US
+

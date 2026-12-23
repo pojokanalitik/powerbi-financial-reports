@@ -1,0 +1,22 @@
+/// Scenario slider for the Planning page.
+table LeverRevenue
+	lineageTag: e447bb4e-6b47-4165-a761-270e94518466
+
+	column 'Revenue change %'
+		dataType: int64
+		formatString: 0
+		lineageTag: d3ddcdb6-52df-47ba-8a75-305267b4b981
+		summarizeBy: none
+		sourceColumn: Revenue change %
+
+		extendedProperty ParameterMetadata =
+				{
+				  "version": 0
+				}
+
+	partition LeverRevenue-partition = m
+		mode: import
+		source = #table(type table [#"Revenue change %" = Int64.Type], List.Transform(List.Numbers(-15, 31), each {_}))
+
+	annotation PBI_ResultType = Table
+

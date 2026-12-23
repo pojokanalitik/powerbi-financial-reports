@@ -1,0 +1,22 @@
+/// Scenario slider for the Planning page.
+table LeverOverhead
+	lineageTag: 224365b3-90ab-46c7-968a-48ee509ccdc1
+
+	column 'Overhead change %'
+		dataType: int64
+		formatString: 0
+		lineageTag: 1cdf1de9-702c-4642-b667-1ed4af454ef6
+		summarizeBy: none
+		sourceColumn: Overhead change %
+
+		extendedProperty ParameterMetadata =
+				{
+				  "version": 0
+				}
+
+	partition LeverOverhead-partition = m
+		mode: import
+		source = #table(type table [#"Overhead change %" = Int64.Type], List.Transform(List.Numbers(-15, 31), each {_}))
+
+	annotation PBI_ResultType = Table
+

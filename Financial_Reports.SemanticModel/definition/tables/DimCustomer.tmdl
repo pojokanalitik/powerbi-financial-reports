@@ -1,0 +1,51 @@
+/// Customers with terms and credit limit.
+table DimCustomer
+	lineageTag: df28de70-8a6c-48d1-b0a2-58e5abc63a13
+
+	column CustomerKey
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 492e1c23-12a3-49a0-81e2-7f4019e884b3
+		summarizeBy: none
+		sourceColumn: CustomerKey
+
+	column Customer
+		dataType: string
+		lineageTag: 32f5e220-37c3-4f02-8197-6b32d4789ef3
+		summarizeBy: none
+		sourceColumn: Customer
+
+	column Industry
+		dataType: string
+		lineageTag: 40748f2e-1e79-4fb8-b8f5-0d50c99a3981
+		summarizeBy: none
+		sourceColumn: Industry
+
+	column PaymentTermsDays
+		dataType: int64
+		formatString: 0
+		lineageTag: 8a98c969-40ea-4298-ab6d-7259678cde51
+		summarizeBy: none
+		sourceColumn: PaymentTermsDays
+
+	column CreditLimit
+		dataType: int64
+		isHidden
+		formatString: #,##0
+		lineageTag: 859d508c-65d8-49ba-8b64-dbb827a577c1
+		summarizeBy: none
+		sourceColumn: CreditLimit
+
+	partition DimCustomer-partition = m
+		mode: import
+		source =
+				let
+				    Source = Csv.Document(File.Contents(DataFolderPath & "DimCustomer.csv"), [Delimiter = ",", Encoding = 65001, QuoteStyle = QuoteStyle.Csv]),
+				    #"Promoted Headers" = Table.PromoteHeaders(Source, [PromoteAllScalars = true]),
+				    #"Changed Type" = Table.TransformColumnTypes(#"Promoted Headers", {{"CustomerKey", Int64.Type}, {"Customer", type text}, {"Industry", type text}, {"PaymentTermsDays", Int64.Type}, {"CreditLimit", Int64.Type}}, "en-US")
+				in
+				    #"Changed Type"
+
+	annotation PBI_ResultType = Table
+

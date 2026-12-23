@@ -1,0 +1,57 @@
+LineKey,LineNo,Line,ShortLine,Statement,Section,LineType,DisplaySign,Tone
+101,1,Product revenue,Products,P&L,Income,Detail,1,1
+102,2,Service revenue,Services,P&L,Income,Detail,1,1
+103,3,Revenue,Revenue,P&L,Income,Subtotal,1,1
+104,4,Direct costs,Direct costs,P&L,Costs,Detail,-1,-1
+105,5,Gross profit,Gross profit,P&L,Result,Subtotal,1,1
+106,6,Gross margin %,Gross margin %,P&L,Result,Margin,1,1
+107,7,Selling expenses,Selling,P&L,Costs,Detail,-1,-1
+108,8,Administration,Admin,P&L,Costs,Detail,-1,-1
+109,9,Other operating expenses,Other opex,P&L,Costs,Detail,-1,-1
+110,10,EBITDA,EBITDA,P&L,Result,Subtotal,1,1
+111,11,EBITDA margin %,EBITDA margin %,P&L,Result,Margin,1,1
+112,12,Depreciation and amortisation,D&A,P&L,Costs,Detail,-1,-1
+113,13,Operating profit,Operating profit,P&L,Result,Subtotal,1,1
+114,14,Net finance costs,Finance,P&L,Costs,Detail,-1,-1
+115,15,Profit before tax,Profit before tax,P&L,Result,Subtotal,1,1
+116,16,Income tax,Tax,P&L,Costs,Detail,-1,-1
+117,17,Net profit,Net profit,P&L,Result,Total,1,1
+118,18,Net margin %,Net margin %,P&L,Result,Margin,1,1
+201,21,Cash and deposits,Cash and deposits,Balance sheet,Assets,Detail,1,1
+202,22,Trade receivables,Trade receivables,Balance sheet,Assets,Detail,1,-1
+203,23,Inventories,Inventories,Balance sheet,Assets,Detail,1,-1
+204,24,Prepayments,Prepayments,Balance sheet,Assets,Detail,1,0
+205,25,Current assets,Current assets,Balance sheet,Assets,Subtotal,1,0
+206,26,Property and equipment,Property and equipment,Balance sheet,Assets,Detail,1,0
+207,27,Intangible assets,Intangible assets,Balance sheet,Assets,Detail,1,0
+208,28,Non-current assets,Non-current assets,Balance sheet,Assets,Subtotal,1,0
+209,29,Total assets,Total assets,Balance sheet,Assets,Total,1,0
+221,31,Trade payables,Trade payables,Balance sheet,Liabilities and equity,Detail,-1,0
+222,32,Accrued expenses,Accrued expenses,Balance sheet,Liabilities and equity,Detail,-1,0
+223,33,Income tax payable,Income tax payable,Balance sheet,Liabilities and equity,Detail,-1,0
+224,34,Deferred revenue,Deferred revenue,Balance sheet,Liabilities and equity,Detail,-1,1
+225,35,Short-term borrowings,Short-term borrowings,Balance sheet,Liabilities and equity,Detail,-1,-1
+226,36,Current liabilities,Current liabilities,Balance sheet,Liabilities and equity,Subtotal,-1,0
+227,37,Long-term borrowings,Long-term borrowings,Balance sheet,Liabilities and equity,Detail,-1,-1
+228,38,Employee benefits,Employee benefits,Balance sheet,Liabilities and equity,Detail,-1,0
+229,39,Total liabilities,Total liabilities,Balance sheet,Liabilities and equity,Subtotal,-1,-1
+230,40,Share capital,Share capital,Balance sheet,Liabilities and equity,Detail,-1,0
+231,41,Retained earnings,Retained earnings,Balance sheet,Liabilities and equity,Detail,-1,1
+232,42,Total equity,Total equity,Balance sheet,Liabilities and equity,Subtotal,-1,1
+233,43,Total liabilities and equity,Total liabilities and equity,Balance sheet,Liabilities and equity,Total,-1,0
+301,51,Profit for the period,Profit,Cash flow,Operating,Detail,1,1
+302,52,Add back depreciation,Depreciation,Cash flow,Operating,Detail,1,1
+303,53,Change in receivables,Receivables,Cash flow,Operating,Detail,1,1
+304,54,Change in inventories,Inventory,Cash flow,Operating,Detail,1,1
+305,55,Change in prepayments,Prepaid,Cash flow,Operating,Detail,1,1
+306,56,Change in payables and accruals,Payables,Cash flow,Operating,Detail,1,1
+307,57,Change in tax and deferred revenue,Tax and deferred,Cash flow,Operating,Detail,1,1
+308,58,Operating cash flow,Operating cash flow,Cash flow,Operating,Subtotal,1,1
+309,59,Purchase of equipment,Equipment,Cash flow,Investing,Detail,1,1
+310,60,Purchase of intangibles,Intangibles,Cash flow,Investing,Detail,1,1
+311,61,Free cash flow,Free cash flow,Cash flow,Investing,Subtotal,1,1
+312,62,Borrowings drawn or repaid,Loans,Cash flow,Financing,Detail,1,1
+313,63,Dividends and equity,Dividends,Cash flow,Financing,Detail,1,1
+314,64,Net change in cash,Net change in cash,Cash flow,Financing,Subtotal,1,1
+315,65,Opening cash,Opening cash,Cash flow,Cash,Opening,1,1
+316,66,Closing cash,Closing cash,Cash flow,Cash,Closing,1,1

@@ -1,0 +1,65 @@
+/// 13-week cash forecast, one version per closing date.
+table FactCashForecast
+	lineageTag: 8f747ae6-7730-4160-9ad7-807d8ae249e7
+
+	column AsOfDate
+		dataType: dateTime
+		isHidden
+		formatString: dd mmm yyyy
+		lineageTag: 9e04d954-d9a7-42c8-ba06-827f289d7a1b
+		summarizeBy: none
+		sourceColumn: AsOfDate
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column WeekNo
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 99782fd8-fb47-42fb-ae36-fc01ab8bca38
+		summarizeBy: none
+		sourceColumn: WeekNo
+
+	column WeekEnding
+		dataType: dateTime
+		formatString: dd mmm yyyy
+		lineageTag: 928ef258-57a4-442f-9988-0efc01496137
+		summarizeBy: none
+		sourceColumn: WeekEnding
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column EntityKey
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 25a9c816-ecb3-4c69-81c5-a1c3aaac3cc3
+		summarizeBy: none
+		sourceColumn: EntityKey
+
+	column Category
+		dataType: string
+		lineageTag: 822b05d1-aecc-4647-857d-9c16c54baa56
+		summarizeBy: none
+		sourceColumn: Category
+
+	column Amount
+		dataType: decimal
+		isHidden
+		formatString: #,##0.00
+		lineageTag: 03326e8c-1cb6-4528-b6a0-32f44081fdd8
+		summarizeBy: none
+		sourceColumn: Amount
+
+	partition FactCashForecast-partition = m
+		mode: import
+		source =
+				let
+				    Source = Csv.Document(File.Contents(DataFolderPath & "FactCashForecast.csv"), [Delimiter = ",", Encoding = 65001, QuoteStyle = QuoteStyle.Csv]),
+				    #"Promoted Headers" = Table.PromoteHeaders(Source, [PromoteAllScalars = true]),
+				    #"Changed Type" = Table.TransformColumnTypes(#"Promoted Headers", {{"AsOfDate", type date}, {"WeekNo", Int64.Type}, {"WeekEnding", type date}, {"EntityKey", Int64.Type}, {"Category", type text}, {"Amount", Currency.Type}}, "en-US")
+				in
+				    #"Changed Type"
+
+	annotation PBI_ResultType = Table
+

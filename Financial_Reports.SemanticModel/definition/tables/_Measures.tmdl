@@ -1,0 +1,2766 @@
+/// All measures, grouped in display folders.
+table _Measures
+	lineageTag: 6de8e1e7-41ea-4f1b-bb64-a8d2de01b497
+
+	/// Closing date picked in the Period slicer. Every measure reads this date.
+	measure 'As Of' = MAX(DimPeriod[PeriodEnd])
+		formatString: dd mmm yyyy
+		displayFolder: 01 Selections
+		lineageTag: d0f52020-4fdd-4174-8d29-738f2d5177a6
+
+	/// First day of the selected view: month, quarter or year to date.
+	measure 'Period Start' =
+			VAR AsOf = [As Of]
+			RETURN
+			    SWITCH(
+			        SELECTEDVALUE(DimView[View], "YTD"),
+			        "Month", EOMONTH(AsOf, -1) + 1,
+			        "Quarter", DATE(YEAR(AsOf), (ROUNDUP(MONTH(AsOf) / 3, 0) - 1) * 3 + 1, 1),
+			        DATE(YEAR(AsOf), 1, 1)
+			    )
+		formatString: dd mmm yyyy
+		displayFolder: 01 Selections
+		lineageTag: 74e3ad3f-975c-4d92-a1aa-f484319c9d93
+
+	/// Comparator picked in the Compare slicer.
+	measure 'Compare Name' = SELECTEDVALUE(DimCompare[Comparator], "Budget")
+		displayFolder: 01 Selections
+		lineageTag: 2ece6d73-28d3-4ab6-81d9-1d9f63bcd34d
+
+	/// Comparator in lower case, for sentences.
+	measure 'Compare Label' = IF([Compare Name] = "Budget", "budget", "prior year")
+		displayFolder: 01 Selections
+		lineageTag: fa69e428-0795-4553-af27-a82acd3d11c5
+
+	/// Readable period, for example YTD to Sep 2026.
+	measure 'Period Label' = SELECTEDVALUE(DimView[View], "YTD") & " to " & FORMAT([As Of], "mmm yyyy")
+		displayFolder: 01 Selections
+		lineageTag: 8ad5e25c-63d1-40e8-a111-c8ef0da9893d
+
+	/// Subtitle for the flow statements.
+	measure 'Statement Subtitle' = "USD millions, " & [Period Label] & " compared with " & [Compare Label]
+		displayFolder: 01 Selections
+		lineageTag: 9935b81c-5c70-4dee-9c7a-1ca5ab29573c
+
+	/// Subtitle for the balance sheet.
+	measure 'Balance Subtitle' = "USD millions, at " & FORMAT([As Of], "d mmm yyyy") & " compared with " & [Compare Label]
+		displayFolder: 01 Selections
+		lineageTag: 66162dd1-274c-43a7-b0ed-3f5d6eb82021
+
+	/// Income positive, costs negative. Base for every P&L measure.
+	measure 'PL Actual' =
+			VAR PeriodFrom = [Period Start]
+			VAR PeriodTo = [As Of]
+			RETURN
+			    CALCULATE(
+			        -SUM(FactGL[Amount]),
+			        KEEPFILTERS(DimAccount[Statement] = "P&L"),
+			        DATESBETWEEN(DimDate[Date], PeriodFrom, PeriodTo)
+			    )
+		formatString: #,##0,,.00;(#,##0,,.00);-
+		displayFolder: 02 P&L
+		lineageTag: baabf510-1063-47ff-b46c-2eadc4ddd070
+
+	/// Budget with the same sign rule as PL Actual.
+	measure 'PL Budget' =
+			VAR PeriodFrom = [Period Start]
+			VAR PeriodTo = [As Of]
+			RETURN
+			    CALCULATE(
+			        -SUM(FactPlan[Amount]),
+			        KEEPFILTERS(DimAccount[Statement] = "P&L"),
+			        FactPlan[Scenario] = "Budget",
+			        DATESBETWEEN(DimDate[Date], PeriodFrom, PeriodTo)
+			    )
+		formatString: #,##0,,.00;(#,##0,,.00);-
+		displayFolder: 02 P&L
+		lineageTag: b67aeb05-6367-431c-bf5f-07baeaba3f3b
+
+	/// Same period, one year earlier.
+	measure 'PL Prior Year' =
+			VAR PriorEnd = EOMONTH([As Of], -12)
+			RETURN
+			    CALCULATE([PL Actual], REMOVEFILTERS(DimPeriod), DimPeriod[PeriodEnd] = PriorEnd)
+		formatString: #,##0,,.00;(#,##0,,.00);-
+		displayFolder: 02 P&L
+		lineageTag: aa242ec7-5b1f-471d-8a77-097d9bda4ad6
+
+	/// Follows the Compare slicer.
+	measure 'PL Compare' = IF([Compare Name] = "Budget", [PL Budget], [PL Prior Year])
+		formatString: #,##0,,.00;(#,##0,,.00);-
+		displayFolder: 02 P&L
+		lineageTag: c896f9fd-bc99-4f6f-9eae-3b01cf9317a2
+
+	/// Revenue for the selected period.
+	measure Revenue = CALCULATE([PL Actual], KEEPFILTERS(DimAccount[PLLevel] = 1))
+		formatString: $#,##0,,.00"m";-$#,##0,,.00"m"
+		displayFolder: 02 P&L
+		lineageTag: 21b8bfdb-4803-4017-9f29-a55ab6ba61d4
+
+	/// Budgeted revenue for the selected period.
+	measure 'Revenue Budget' = CALCULATE([PL Budget], KEEPFILTERS(DimAccount[PLLevel] = 1))
+		formatString: $#,##0,,.00"m";-$#,##0,,.00"m"
+		displayFolder: 02 P&L
+		lineageTag: 7d066907-4557-4bbc-a5cd-141a60ddeaea
+
+	/// Revenue for the chosen comparator.
+	measure 'Revenue Compare' = CALCULATE([PL Compare], KEEPFILTERS(DimAccount[PLLevel] = 1))
+		formatString: $#,##0,,.00"m";-$#,##0,,.00"m"
+		displayFolder: 02 P&L
+		lineageTag: d9e0c058-ea8b-46f3-be03-ae2d54178590
+
+	/// Revenue less comparator.
+	measure 'Revenue Variance' = [Revenue] - [Revenue Compare]
+		formatString: $#,##0,,.00"m";-$#,##0,,.00"m"
+		displayFolder: 02 P&L
+		lineageTag: 1f27a2e5-a171-41dc-b5d1-131ccff1641a
+
+	/// Revenue variance as a share of the comparator.
+	measure 'Revenue Variance %' = DIVIDE([Revenue Variance], ABS([Revenue Compare]))
+		formatString: +0.0%;-0.0%;0.0%
+		displayFolder: 02 P&L
+		lineageTag: e77bc3e9-eb16-484d-815b-c21c64c5f155
+
+	/// Direct Costs for the selected period.
+	measure 'Direct Costs' = -CALCULATE([PL Actual], KEEPFILTERS(DimAccount[PLLevel] = 2))
+		formatString: $#,##0,,.00"m";-$#,##0,,.00"m"
+		displayFolder: 02 P&L
+		lineageTag: 8c4195df-b5bc-4349-a89f-c19d1e2f5134
+
+	/// Budgeted direct costs for the selected period.
+	measure 'Direct Costs Budget' = -CALCULATE([PL Budget], KEEPFILTERS(DimAccount[PLLevel] = 2))
+		formatString: $#,##0,,.00"m";-$#,##0,,.00"m"
+		displayFolder: 02 P&L
+		lineageTag: 032a076b-7d2a-4ec3-be16-1ec6d0f47b00
+
+	/// Direct Costs for the chosen comparator.
+	measure 'Direct Costs Compare' = -CALCULATE([PL Compare], KEEPFILTERS(DimAccount[PLLevel] = 2))
+		formatString: $#,##0,,.00"m";-$#,##0,,.00"m"
+		displayFolder: 02 P&L
+		lineageTag: 49a8d4ea-64f2-4ec1-9ba5-3ccf4bdc3401
+
+	/// Gross Profit for the selected period.
+	measure 'Gross Profit' = CALCULATE([PL Actual], KEEPFILTERS(DimAccount[PLLevel] <= 2))
+		formatString: $#,##0,,.00"m";-$#,##0,,.00"m"
+		displayFolder: 02 P&L
+		lineageTag: 9a24f281-c9d2-4519-8a00-0be0f0ee762c
+
+	/// Budgeted gross profit for the selected period.
+	measure 'Gross Profit Budget' = CALCULATE([PL Budget], KEEPFILTERS(DimAccount[PLLevel] <= 2))
+		formatString: $#,##0,,.00"m";-$#,##0,,.00"m"
+		displayFolder: 02 P&L
+		lineageTag: 1279a470-209e-4f6c-b7c9-5fa968129d31
+
+	/// Gross Profit for the chosen comparator.
+	measure 'Gross Profit Compare' = CALCULATE([PL Compare], KEEPFILTERS(DimAccount[PLLevel] <= 2))
+		formatString: $#,##0,,.00"m";-$#,##0,,.00"m"
+		displayFolder: 02 P&L
+		lineageTag: 01eef12c-da28-45b6-83a7-84cd4de9672b
+
+	/// Gross Profit less comparator.
+	measure 'Gross Profit Variance' = [Gross Profit] - [Gross Profit Compare]
+		formatString: $#,##0,,.00"m";-$#,##0,,.00"m"
+		displayFolder: 02 P&L
+		lineageTag: a77cf435-68fd-45b4-930d-a9b8a290986d
+
+	/// Gross Profit variance as a share of the comparator.
+	measure 'Gross Profit Variance %' = DIVIDE([Gross Profit Variance], ABS([Gross Profit Compare]))
+		formatString: +0.0%;-0.0%;0.0%
+		displayFolder: 02 P&L
+		lineageTag: ba9a3fd3-6334-482a-9bca-7bfa9f701873
+
+	/// Operating Expenses for the selected period.
+	measure 'Operating Expenses' = -CALCULATE([PL Actual], KEEPFILTERS(DimAccount[PLLevel] = 3))
+		formatString: $#,##0,,.00"m";-$#,##0,,.00"m"
+		displayFolder: 02 P&L
+		lineageTag: eaa20d5d-0362-4ae4-98f5-b3229296e6f1
+
+	/// Budgeted operating expenses for the selected period.
+	measure 'Operating Expenses Budget' = -CALCULATE([PL Budget], KEEPFILTERS(DimAccount[PLLevel] = 3))
+		formatString: $#,##0,,.00"m";-$#,##0,,.00"m"
+		displayFolder: 02 P&L
+		lineageTag: 9bae8fb8-d6fe-4d87-98fc-34737e654395
+
+	/// Operating Expenses for the chosen comparator.
+	measure 'Operating Expenses Compare' = -CALCULATE([PL Compare], KEEPFILTERS(DimAccount[PLLevel] = 3))
+		formatString: $#,##0,,.00"m";-$#,##0,,.00"m"
+		displayFolder: 02 P&L
+		lineageTag: 4f70bbde-a55d-40f5-9f0c-2fb52783539a
+
+	/// EBITDA for the selected period.
+	measure EBITDA = CALCULATE([PL Actual], KEEPFILTERS(DimAccount[PLLevel] <= 3))
+		formatString: $#,##0,,.00"m";-$#,##0,,.00"m"
+		displayFolder: 02 P&L
+		lineageTag: 941f1604-baa6-4c55-a944-af2261474965
+
+	/// Budgeted ebitda for the selected period.
+	measure 'EBITDA Budget' = CALCULATE([PL Budget], KEEPFILTERS(DimAccount[PLLevel] <= 3))
+		formatString: $#,##0,,.00"m";-$#,##0,,.00"m"
+		displayFolder: 02 P&L
+		lineageTag: 64d02272-82c5-4d3b-b4d6-38c474dbcf08
+
+	/// EBITDA for the chosen comparator.
+	measure 'EBITDA Compare' = CALCULATE([PL Compare], KEEPFILTERS(DimAccount[PLLevel] <= 3))
+		formatString: $#,##0,,.00"m";-$#,##0,,.00"m"
+		displayFolder: 02 P&L
+		lineageTag: 60209df4-d924-445a-82dc-1ee45be11743
+
+	/// EBITDA less comparator.
+	measure 'EBITDA Variance' = [EBITDA] - [EBITDA Compare]
+		formatString: $#,##0,,.00"m";-$#,##0,,.00"m"
+		displayFolder: 02 P&L
+		lineageTag: b1bcdb4e-e2f9-46db-ae43-1c23cdc80e5a
+
+	/// EBITDA variance as a share of the comparator.
+	measure 'EBITDA Variance %' = DIVIDE([EBITDA Variance], ABS([EBITDA Compare]))
+		formatString: +0.0%;-0.0%;0.0%
+		displayFolder: 02 P&L
+		lineageTag: 225b3106-f175-440b-8f91-46801f9ffe9a
+
+	/// Operating Profit for the selected period.
+	measure 'Operating Profit' = CALCULATE([PL Actual], KEEPFILTERS(DimAccount[PLLevel] <= 4))
+		formatString: $#,##0,,.00"m";-$#,##0,,.00"m"
+		displayFolder: 02 P&L
+		lineageTag: d314d3da-0647-4289-9ca5-c0d0389def0b
+
+	/// Budgeted operating profit for the selected period.
+	measure 'Operating Profit Budget' = CALCULATE([PL Budget], KEEPFILTERS(DimAccount[PLLevel] <= 4))
+		formatString: $#,##0,,.00"m";-$#,##0,,.00"m"
+		displayFolder: 02 P&L
+		lineageTag: e2de8058-39f1-46d6-aa0c-8442b7cbce21
+
+	/// Operating Profit for the chosen comparator.
+	measure 'Operating Profit Compare' = CALCULATE([PL Compare], KEEPFILTERS(DimAccount[PLLevel] <= 4))
+		formatString: $#,##0,,.00"m";-$#,##0,,.00"m"
+		displayFolder: 02 P&L
+		lineageTag: b441689b-f95b-4fc0-8c9f-bdb13186dfc4
+
+	/// Operating Profit less comparator.
+	measure 'Operating Profit Variance' = [Operating Profit] - [Operating Profit Compare]
+		formatString: $#,##0,,.00"m";-$#,##0,,.00"m"
+		displayFolder: 02 P&L
+		lineageTag: 86d50b4f-3992-457a-9380-1f99f99bd0a4
+
+	/// Operating Profit variance as a share of the comparator.
+	measure 'Operating Profit Variance %' = DIVIDE([Operating Profit Variance], ABS([Operating Profit Compare]))
+		formatString: +0.0%;-0.0%;0.0%
+		displayFolder: 02 P&L
+		lineageTag: a6b0b12d-0786-41a5-953e-e2468e705916
+
+	/// Net Finance Costs for the selected period.
+	measure 'Net Finance Costs' = -CALCULATE([PL Actual], KEEPFILTERS(DimAccount[PLLevel] = 5))
+		formatString: $#,##0,,.00"m";-$#,##0,,.00"m"
+		displayFolder: 02 P&L
+		lineageTag: 428aff96-9a66-4a01-b823-eb10c81c0295
+
+	/// Budgeted net finance costs for the selected period.
+	measure 'Net Finance Costs Budget' = -CALCULATE([PL Budget], KEEPFILTERS(DimAccount[PLLevel] = 5))
+		formatString: $#,##0,,.00"m";-$#,##0,,.00"m"
+		displayFolder: 02 P&L
+		lineageTag: b39f44ed-7bc6-40b6-a344-7b6abeb0c685
+
+	/// Net Finance Costs for the chosen comparator.
+	measure 'Net Finance Costs Compare' = -CALCULATE([PL Compare], KEEPFILTERS(DimAccount[PLLevel] = 5))
+		formatString: $#,##0,,.00"m";-$#,##0,,.00"m"
+		displayFolder: 02 P&L
+		lineageTag: e38de631-1be6-412e-adb1-618121fa768f
+
+	/// Net Profit for the selected period.
+	measure 'Net Profit' = CALCULATE([PL Actual], KEEPFILTERS(DimAccount[PLLevel] <= 6))
+		formatString: $#,##0,,.00"m";-$#,##0,,.00"m"
+		displayFolder: 02 P&L
+		lineageTag: 565de9cd-0c3c-474e-b961-79cde098af68
+
+	/// Budgeted net profit for the selected period.
+	measure 'Net Profit Budget' = CALCULATE([PL Budget], KEEPFILTERS(DimAccount[PLLevel] <= 6))
+		formatString: $#,##0,,.00"m";-$#,##0,,.00"m"
+		displayFolder: 02 P&L
+		lineageTag: bac02125-7acf-4a3b-a76f-b8fd3f37a26b
+
+	/// Net Profit for the chosen comparator.
+	measure 'Net Profit Compare' = CALCULATE([PL Compare], KEEPFILTERS(DimAccount[PLLevel] <= 6))
+		formatString: $#,##0,,.00"m";-$#,##0,,.00"m"
+		displayFolder: 02 P&L
+		lineageTag: ed3cb687-2ca8-48bc-943d-6694e623d3ec
+
+	/// Net Profit less comparator.
+	measure 'Net Profit Variance' = [Net Profit] - [Net Profit Compare]
+		formatString: $#,##0,,.00"m";-$#,##0,,.00"m"
+		displayFolder: 02 P&L
+		lineageTag: f173929a-1a7e-4a4d-9fb7-447285ff8f5d
+
+	/// Net Profit variance as a share of the comparator.
+	measure 'Net Profit Variance %' = DIVIDE([Net Profit Variance], ABS([Net Profit Compare]))
+		formatString: +0.0%;-0.0%;0.0%
+		displayFolder: 02 P&L
+		lineageTag: 5188be95-9d21-40ab-bf2d-e6e181b3a9ff
+
+	/// Gross Profit / revenue.
+	measure 'Gross Margin %' = DIVIDE([Gross Profit], [Revenue])
+		formatString: 0.0%
+		displayFolder: 02 P&L
+		lineageTag: 3bcb06ea-408a-4d45-8026-8a961c34fedd
+
+	/// Budget gross profit / budget revenue.
+	measure 'Gross Margin % Budget' = DIVIDE([Gross Profit Budget], [Revenue Budget])
+		formatString: 0.0%
+		displayFolder: 02 P&L
+		lineageTag: 3304a1cf-2908-466b-9870-d67dd5e3fe8f
+
+	/// Comparator margin.
+	measure 'Gross Margin % Compare' = DIVIDE([Gross Profit Compare], [Revenue Compare])
+		formatString: 0.0%
+		displayFolder: 02 P&L
+		lineageTag: 7f90eccc-125c-4608-82ab-c63daf870072
+
+	/// EBITDA / revenue.
+	measure 'EBITDA Margin %' = DIVIDE([EBITDA], [Revenue])
+		formatString: 0.0%
+		displayFolder: 02 P&L
+		lineageTag: bc52ee4d-3799-4d46-86a0-7687f72b6656
+
+	/// Budget ebitda / budget revenue.
+	measure 'EBITDA Margin % Budget' = DIVIDE([EBITDA Budget], [Revenue Budget])
+		formatString: 0.0%
+		displayFolder: 02 P&L
+		lineageTag: edaf3fd7-be10-4154-8d1a-7b1659dad7ab
+
+	/// Comparator margin.
+	measure 'EBITDA Margin % Compare' = DIVIDE([EBITDA Compare], [Revenue Compare])
+		formatString: 0.0%
+		displayFolder: 02 P&L
+		lineageTag: 5b01ea02-f46d-4614-909b-36be8b36ca72
+
+	/// Operating Profit / revenue.
+	measure 'Operating Margin %' = DIVIDE([Operating Profit], [Revenue])
+		formatString: 0.0%
+		displayFolder: 02 P&L
+		lineageTag: cb0c610a-2752-4e9b-ad94-c46f97f935ea
+
+	/// Budget operating profit / budget revenue.
+	measure 'Operating Margin % Budget' = DIVIDE([Operating Profit Budget], [Revenue Budget])
+		formatString: 0.0%
+		displayFolder: 02 P&L
+		lineageTag: f710be20-ef45-4281-9d6e-d2027e22560c
+
+	/// Comparator margin.
+	measure 'Operating Margin % Compare' = DIVIDE([Operating Profit Compare], [Revenue Compare])
+		formatString: 0.0%
+		displayFolder: 02 P&L
+		lineageTag: 49575538-a738-4870-86a2-756af1cd5605
+
+	/// Net Profit / revenue.
+	measure 'Net Margin %' = DIVIDE([Net Profit], [Revenue])
+		formatString: 0.0%
+		displayFolder: 02 P&L
+		lineageTag: 424eeaaa-534a-47c3-9f31-9694002bf4d3
+
+	/// Budget net profit / budget revenue.
+	measure 'Net Margin % Budget' = DIVIDE([Net Profit Budget], [Revenue Budget])
+		formatString: 0.0%
+		displayFolder: 02 P&L
+		lineageTag: 26dd0623-9c38-40ee-887e-4df3fc8034b8
+
+	/// Comparator margin.
+	measure 'Net Margin % Compare' = DIVIDE([Net Profit Compare], [Revenue Compare])
+		formatString: 0.0%
+		displayFolder: 02 P&L
+		lineageTag: 4be2d573-1f60-4a4a-8082-c345aab70283
+
+	/// Gross margin change against the comparator, in points.
+	measure 'Gross Margin Change' = ROUND(([Gross Margin %] - [Gross Margin % Compare]) * 100, 1)
+		formatString: +0.0" pts";-0.0" pts";0.0" pts"
+		displayFolder: 02 P&L
+		lineageTag: 5904ba08-0ef5-4435-b124-47342bca5359
+
+	/// EBITDA margin change against the comparator, in points.
+	measure 'EBITDA Margin Change' = ([EBITDA Margin %] - [EBITDA Margin % Compare]) * 100
+		formatString: +0.0" pts";-0.0" pts";0.0" pts"
+		displayFolder: 02 P&L
+		lineageTag: 5c75bbb5-01df-42d8-bde2-b89727b715e9
+
+	/// Rolling twelve months, used by ratios.
+	measure 'PL Last 12 Months' =
+			VAR AsOf = [As Of]
+			RETURN
+			    CALCULATE(
+			        -SUM(FactGL[Amount]),
+			        KEEPFILTERS(DimAccount[Statement] = "P&L"),
+			        DATESBETWEEN(DimDate[Date], EOMONTH(AsOf, -12) + 1, AsOf)
+			    )
+		formatString: #,##0,,.00;(#,##0,,.00);-
+		displayFolder: 02 P&L
+		lineageTag: d481ad55-79a7-494b-abeb-8cd0df6e8dbd
+
+	/// Rolling three months, used by days ratios.
+	measure 'PL Last 3 Months' =
+			VAR AsOf = [As Of]
+			RETURN
+			    CALCULATE(
+			        -SUM(FactGL[Amount]),
+			        KEEPFILTERS(DimAccount[Statement] = "P&L"),
+			        DATESBETWEEN(DimDate[Date], EOMONTH(AsOf, -3) + 1, AsOf)
+			    )
+		formatString: #,##0,,.00;(#,##0,,.00);-
+		displayFolder: 02 P&L
+		lineageTag: fe0632c0-0ef7-47b3-9991-aafec34ac39f
+
+	/// Budget for the rolling three months.
+	measure 'PL Last 3 Months Budget' =
+			VAR AsOf = [As Of]
+			RETURN
+			    CALCULATE(
+			        -SUM(FactPlan[Amount]),
+			        FactPlan[Scenario] = "Budget",
+			        KEEPFILTERS(DimAccount[Statement] = "P&L"),
+			        DATESBETWEEN(DimDate[Date], EOMONTH(AsOf, -3) + 1, AsOf)
+			    )
+		formatString: #,##0,,.00;(#,##0,,.00);-
+		displayFolder: 02 P&L
+		lineageTag: 17cdc175-7a97-47f9-881e-9e2ea95ca7ec
+
+	/// Day count behind DSO, DIO and DPO.
+	measure 'Days In Last 3 Months' = INT([As Of] - EOMONTH([As Of], -3))
+		formatString: #,##0
+		displayFolder: 02 P&L
+		lineageTag: 1c86bf0b-990a-4e76-a1c4-639a434a12dd
+
+	/// Closing ledger balance. Debits positive, credits negative.
+	measure 'BS Balance' =
+			VAR AsOf = [As Of]
+			RETURN
+			    CALCULATE(SUM(FactGL[Amount]), REMOVEFILTERS(DimDate), FactGL[Date] <= AsOf)
+		formatString: #,##0,,.00;(#,##0,,.00);-
+		displayFolder: 03 Balance Sheet
+		lineageTag: ecbd2723-43f4-4451-8a87-a552fc9fb9f6
+
+	/// Actual balance at last year end plus budgeted movement this year.
+	measure 'BS Budget' =
+			VAR AsOf = [As Of]
+			VAR LastYearEnd = DATE(YEAR(AsOf) - 1, 12, 31)
+			RETURN
+			    CALCULATE(SUM(FactGL[Amount]), REMOVEFILTERS(DimDate), FactGL[Date] <= LastYearEnd)
+			        + CALCULATE(
+			            SUM(FactPlan[Amount]),
+			            REMOVEFILTERS(DimDate),
+			            FactPlan[Scenario] = "Budget",
+			            FactPlan[Date] > LastYearEnd,
+			            FactPlan[Date] <= AsOf
+			        )
+		formatString: #,##0,,.00;(#,##0,,.00);-
+		displayFolder: 03 Balance Sheet
+		lineageTag: c8d19ca3-da24-4a0c-a18c-baad10e7ffb4
+
+	/// Balance one year earlier.
+	measure 'BS Prior Year' =
+			VAR PriorEnd = EOMONTH([As Of], -12)
+			RETURN
+			    CALCULATE([BS Balance], REMOVEFILTERS(DimPeriod), DimPeriod[PeriodEnd] = PriorEnd)
+		formatString: #,##0,,.00;(#,##0,,.00);-
+		displayFolder: 03 Balance Sheet
+		lineageTag: c38fdef1-e6eb-42e7-af5a-91c1e1e587cf
+
+	/// Follows the Compare slicer.
+	measure 'BS Compare' = IF([Compare Name] = "Budget", [BS Budget], [BS Prior Year])
+		formatString: #,##0,,.00;(#,##0,,.00);-
+		displayFolder: 03 Balance Sheet
+		lineageTag: 5fd4c40d-8f73-4b12-8ef3-d836f57434a9
+
+	/// Cash at the closing date.
+	measure Cash = CALCULATE([BS Balance], KEEPFILTERS(DimAccount[IsCash] = 1))
+		formatString: $#,##0,,.00"m";-$#,##0,,.00"m"
+		displayFolder: 03 Balance Sheet
+		lineageTag: 31d47cb6-19f8-43b5-904b-a33800c52dda
+
+	/// Budgeted cash at the closing date.
+	measure 'Cash Budget' = CALCULATE([BS Budget], KEEPFILTERS(DimAccount[IsCash] = 1))
+		formatString: $#,##0,,.00"m";-$#,##0,,.00"m"
+		displayFolder: 03 Balance Sheet
+		lineageTag: 8f7f9342-44de-413e-8f40-e55dd66587a0
+
+	/// Trade Receivables at the closing date.
+	measure 'Trade Receivables' = CALCULATE([BS Balance], KEEPFILTERS(DimAccount[AccountGroup] = "Trade receivables"))
+		formatString: $#,##0,,.00"m";-$#,##0,,.00"m"
+		displayFolder: 03 Balance Sheet
+		lineageTag: daef7e49-9cb6-4f13-b86f-78dd00883532
+
+	/// Budgeted trade receivables at the closing date.
+	measure 'Trade Receivables Budget' = CALCULATE([BS Budget], KEEPFILTERS(DimAccount[AccountGroup] = "Trade receivables"))
+		formatString: $#,##0,,.00"m";-$#,##0,,.00"m"
+		displayFolder: 03 Balance Sheet
+		lineageTag: fba2ce70-a299-486f-b132-7884cfcf636f
+
+	/// Gross Receivables at the closing date.
+	measure 'Gross Receivables' = CALCULATE([BS Balance], KEEPFILTERS(DimAccount[AccountKey] = 1100))
+		formatString: $#,##0,,.00"m";-$#,##0,,.00"m"
+		displayFolder: 03 Balance Sheet
+		lineageTag: 043f7354-f14d-45be-98a9-74972b17831a
+
+	/// Budgeted gross receivables at the closing date.
+	measure 'Gross Receivables Budget' = CALCULATE([BS Budget], KEEPFILTERS(DimAccount[AccountKey] = 1100))
+		formatString: $#,##0,,.00"m";-$#,##0,,.00"m"
+		displayFolder: 03 Balance Sheet
+		lineageTag: 9b361e46-eb96-4d01-8a48-6cda8cc13265
+
+	/// Inventories at the closing date.
+	measure Inventories = CALCULATE([BS Balance], KEEPFILTERS(DimAccount[AccountGroup] = "Inventories"))
+		formatString: $#,##0,,.00"m";-$#,##0,,.00"m"
+		displayFolder: 03 Balance Sheet
+		lineageTag: d6254b8d-fdd8-418d-913e-7536df323bcc
+
+	/// Budgeted inventories at the closing date.
+	measure 'Inventories Budget' = CALCULATE([BS Budget], KEEPFILTERS(DimAccount[AccountGroup] = "Inventories"))
+		formatString: $#,##0,,.00"m";-$#,##0,,.00"m"
+		displayFolder: 03 Balance Sheet
+		lineageTag: 91e78e07-8ff6-4bd5-8889-131748e802ef
+
+	/// Trade Payables at the closing date.
+	measure 'Trade Payables' = -CALCULATE([BS Balance], KEEPFILTERS(DimAccount[AccountGroup] = "Trade payables"))
+		formatString: $#,##0,,.00"m";-$#,##0,,.00"m"
+		displayFolder: 03 Balance Sheet
+		lineageTag: a6be576a-4128-49f9-8cbd-3f7de5b696a5
+
+	/// Budgeted trade payables at the closing date.
+	measure 'Trade Payables Budget' = -CALCULATE([BS Budget], KEEPFILTERS(DimAccount[AccountGroup] = "Trade payables"))
+		formatString: $#,##0,,.00"m";-$#,##0,,.00"m"
+		displayFolder: 03 Balance Sheet
+		lineageTag: 0106896f-5bcc-4ad2-a6dd-458b249d21d8
+
+	/// Current Assets at the closing date.
+	measure 'Current Assets' = CALCULATE([BS Balance], KEEPFILTERS(DimAccount[BSClass] = "Current assets"))
+		formatString: $#,##0,,.00"m";-$#,##0,,.00"m"
+		displayFolder: 03 Balance Sheet
+		lineageTag: 742cb06d-62e5-4a24-8e58-e4963440979c
+
+	/// Budgeted current assets at the closing date.
+	measure 'Current Assets Budget' = CALCULATE([BS Budget], KEEPFILTERS(DimAccount[BSClass] = "Current assets"))
+		formatString: $#,##0,,.00"m";-$#,##0,,.00"m"
+		displayFolder: 03 Balance Sheet
+		lineageTag: 05342319-e7a2-4b42-a011-ce4a4a9aa89c
+
+	/// Current Liabilities at the closing date.
+	measure 'Current Liabilities' = -CALCULATE([BS Balance], KEEPFILTERS(DimAccount[BSClass] = "Current liabilities"))
+		formatString: $#,##0,,.00"m";-$#,##0,,.00"m"
+		displayFolder: 03 Balance Sheet
+		lineageTag: 643ee242-7604-416b-b0ce-608c697123bf
+
+	/// Budgeted current liabilities at the closing date.
+	measure 'Current Liabilities Budget' = -CALCULATE([BS Budget], KEEPFILTERS(DimAccount[BSClass] = "Current liabilities"))
+		formatString: $#,##0,,.00"m";-$#,##0,,.00"m"
+		displayFolder: 03 Balance Sheet
+		lineageTag: 3d3c583b-a874-4a1a-b6cd-0a08874350b6
+
+	/// Total Assets at the closing date.
+	measure 'Total Assets' = CALCULATE([BS Balance], KEEPFILTERS(DimAccount[BSClass] IN {"Current assets", "Non-current assets"}))
+		formatString: $#,##0,,.00"m";-$#,##0,,.00"m"
+		displayFolder: 03 Balance Sheet
+		lineageTag: c99e7be3-0ad5-437e-8bc7-62263fb23211
+
+	/// Budgeted total assets at the closing date.
+	measure 'Total Assets Budget' = CALCULATE([BS Budget], KEEPFILTERS(DimAccount[BSClass] IN {"Current assets", "Non-current assets"}))
+		formatString: $#,##0,,.00"m";-$#,##0,,.00"m"
+		displayFolder: 03 Balance Sheet
+		lineageTag: d657c432-9717-44bb-86fe-5a92e6903e8b
+
+	/// Borrowings at the closing date.
+	measure Borrowings = -CALCULATE([BS Balance], KEEPFILTERS(DimAccount[AccountGroup] IN {"Short-term borrowings", "Long-term borrowings"}))
+		formatString: $#,##0,,.00"m";-$#,##0,,.00"m"
+		displayFolder: 03 Balance Sheet
+		lineageTag: b486b802-1862-44f3-81ec-32e1794c0abc
+
+	/// Budgeted borrowings at the closing date.
+	measure 'Borrowings Budget' = -CALCULATE([BS Budget], KEEPFILTERS(DimAccount[AccountGroup] IN {"Short-term borrowings", "Long-term borrowings"}))
+		formatString: $#,##0,,.00"m";-$#,##0,,.00"m"
+		displayFolder: 03 Balance Sheet
+		lineageTag: 10d916e5-ff45-4d1a-aacc-53f4eec5f53b
+
+	/// Total Equity at the closing date.
+	measure 'Total Equity' = -CALCULATE([BS Balance], KEEPFILTERS(DimAccount[BSClass] = "Equity"))
+		formatString: $#,##0,,.00"m";-$#,##0,,.00"m"
+		displayFolder: 03 Balance Sheet
+		lineageTag: 347447aa-8310-46e5-a811-2853c69ceab5
+
+	/// Budgeted total equity at the closing date.
+	measure 'Total Equity Budget' = -CALCULATE([BS Budget], KEEPFILTERS(DimAccount[BSClass] = "Equity"))
+		formatString: $#,##0,,.00"m";-$#,##0,,.00"m"
+		displayFolder: 03 Balance Sheet
+		lineageTag: 6efdca80-3faa-4674-9805-3c08b1566cad
+
+	/// Borrowings less cash.
+	measure 'Net Debt' = [Borrowings] - [Cash]
+		formatString: $#,##0,,.00"m";-$#,##0,,.00"m"
+		displayFolder: 03 Balance Sheet
+		lineageTag: 74004bb6-d671-4c38-8836-51813a5c5e2c
+
+	/// Receivables plus inventories less trade payables.
+	measure 'Net Working Capital' = [Trade Receivables] + [Inventories] - [Trade Payables]
+		formatString: $#,##0,,.00"m";-$#,##0,,.00"m"
+		displayFolder: 03 Balance Sheet
+		lineageTag: 3ce802c8-f01e-4825-b877-282534052e15
+
+	/// Borrowings less cash.
+	measure 'Net Debt Budget' = [Borrowings Budget] - [Cash Budget]
+		formatString: $#,##0,,.00"m";-$#,##0,,.00"m"
+		displayFolder: 03 Balance Sheet
+		lineageTag: 7f08b83e-eed6-4e7d-9928-076395bc7af8
+
+	/// Receivables plus inventories less trade payables.
+	measure 'Net Working Capital Budget' = [Trade Receivables Budget] + [Inventories Budget] - [Trade Payables Budget]
+		formatString: $#,##0,,.00"m";-$#,##0,,.00"m"
+		displayFolder: 03 Balance Sheet
+		lineageTag: 16508eef-e4e1-4860-b111-ec4c6468a837
+
+	/// Assets less liabilities and equity. Must be zero.
+	measure 'Balance Check' = ROUND(CALCULATE([BS Balance], REMOVEFILTERS(DimAccount)), 2)
+		formatString: #,##0.00
+		displayFolder: 03 Balance Sheet
+		lineageTag: 36ebf802-7d77-4825-a01d-09d4502419de
+
+	/// Cash effect of every non-cash account movement. Sums to the change in cash.
+	measure 'CF Actual' =
+			VAR PeriodFrom = [Period Start]
+			VAR PeriodTo = [As Of]
+			RETURN
+			    CALCULATE(
+			        -SUM(FactGL[Amount]),
+			        KEEPFILTERS(DimAccount[IsCash] = 0),
+			        DATESBETWEEN(DimDate[Date], PeriodFrom, PeriodTo)
+			    )
+		formatString: #,##0,,.00;(#,##0,,.00);-
+		displayFolder: 04 Cash Flow
+		lineageTag: f7342e5a-3c9e-43dd-9051-f9d0de77979b
+
+	/// Budgeted cash effect.
+	measure 'CF Budget' =
+			VAR PeriodFrom = [Period Start]
+			VAR PeriodTo = [As Of]
+			RETURN
+			    CALCULATE(
+			        -SUM(FactPlan[Amount]),
+			        KEEPFILTERS(DimAccount[IsCash] = 0),
+			        FactPlan[Scenario] = "Budget",
+			        DATESBETWEEN(DimDate[Date], PeriodFrom, PeriodTo)
+			    )
+		formatString: #,##0,,.00;(#,##0,,.00);-
+		displayFolder: 04 Cash Flow
+		lineageTag: 8f1979de-fcbd-48e5-9ce7-af2e9c6f533e
+
+	/// Cash effect in the same period last year.
+	measure 'CF Prior Year' =
+			VAR PriorEnd = EOMONTH([As Of], -12)
+			RETURN
+			    CALCULATE([CF Actual], REMOVEFILTERS(DimPeriod), DimPeriod[PeriodEnd] = PriorEnd)
+		formatString: #,##0,,.00;(#,##0,,.00);-
+		displayFolder: 04 Cash Flow
+		lineageTag: 61dc2f4f-1d4a-4d24-ba42-eff60ecc02de
+
+	/// Follows the Compare slicer.
+	measure 'CF Compare' = IF([Compare Name] = "Budget", [CF Budget], [CF Prior Year])
+		formatString: #,##0,,.00;(#,##0,,.00);-
+		displayFolder: 04 Cash Flow
+		lineageTag: a704e135-596b-4a43-af4b-2967238033c0
+
+	/// Operating Cash Flow for the selected period.
+	measure 'Operating Cash Flow' = CALCULATE([CF Actual], KEEPFILTERS(DimAccount[CFClass] = "Operating"))
+		formatString: $#,##0,,.00"m";-$#,##0,,.00"m"
+		displayFolder: 04 Cash Flow
+		lineageTag: 190fae1f-a1bf-42fb-9512-7850d23e7821
+
+	/// Budgeted operating cash flow.
+	measure 'Operating Cash Flow Budget' = CALCULATE([CF Budget], KEEPFILTERS(DimAccount[CFClass] = "Operating"))
+		formatString: $#,##0,,.00"m";-$#,##0,,.00"m"
+		displayFolder: 04 Cash Flow
+		lineageTag: 24d7558c-cf49-4d88-96f0-f1adedc25645
+
+	/// Capital Expenditure for the selected period.
+	measure 'Capital Expenditure' = -CALCULATE([CF Actual], KEEPFILTERS(DimAccount[CFClass] = "Investing"))
+		formatString: $#,##0,,.00"m";-$#,##0,,.00"m"
+		displayFolder: 04 Cash Flow
+		lineageTag: a15cc6a1-13b3-45a5-b019-4bd976170b69
+
+	/// Budgeted capital expenditure.
+	measure 'Capital Expenditure Budget' = -CALCULATE([CF Budget], KEEPFILTERS(DimAccount[CFClass] = "Investing"))
+		formatString: $#,##0,,.00"m";-$#,##0,,.00"m"
+		displayFolder: 04 Cash Flow
+		lineageTag: 5d6c227c-1676-4d6c-a88f-3d18528a1375
+
+	/// Free Cash Flow for the selected period.
+	measure 'Free Cash Flow' = CALCULATE([CF Actual], KEEPFILTERS(DimAccount[CFClass] IN {"Operating", "Investing"}))
+		formatString: $#,##0,,.00"m";-$#,##0,,.00"m"
+		displayFolder: 04 Cash Flow
+		lineageTag: bee8d022-999a-4205-ace8-8ffd662ebe06
+
+	/// Budgeted free cash flow.
+	measure 'Free Cash Flow Budget' = CALCULATE([CF Budget], KEEPFILTERS(DimAccount[CFClass] IN {"Operating", "Investing"}))
+		formatString: $#,##0,,.00"m";-$#,##0,,.00"m"
+		displayFolder: 04 Cash Flow
+		lineageTag: 5b17a21a-fd26-4dd8-8be8-71472b427f74
+
+	/// Financing Cash Flow for the selected period.
+	measure 'Financing Cash Flow' = CALCULATE([CF Actual], KEEPFILTERS(DimAccount[CFClass] = "Financing"))
+		formatString: $#,##0,,.00"m";-$#,##0,,.00"m"
+		displayFolder: 04 Cash Flow
+		lineageTag: 1bda9959-37db-4d19-8a28-31bf901f09cf
+
+	/// Budgeted financing cash flow.
+	measure 'Financing Cash Flow Budget' = CALCULATE([CF Budget], KEEPFILTERS(DimAccount[CFClass] = "Financing"))
+		formatString: $#,##0,,.00"m";-$#,##0,,.00"m"
+		displayFolder: 04 Cash Flow
+		lineageTag: 58541c57-b46a-4b21-9299-372e7a503c1c
+
+	/// Total cash movement for the selected period.
+	measure 'Net Change In Cash' = [CF Actual]
+		formatString: $#,##0,,.00"m";-$#,##0,,.00"m"
+		displayFolder: 04 Cash Flow
+		lineageTag: 9db4aad9-682b-4cf7-954e-8ebccc17ce0a
+
+	/// Cash on the day before the period starts.
+	measure 'Opening Cash' =
+			VAR DayBefore = [Period Start] - 1
+			RETURN
+			    CALCULATE(SUM(FactGL[Amount]), REMOVEFILTERS(DimDate), DimAccount[IsCash] = 1, FactGL[Date] <= DayBefore)
+		formatString: $#,##0,,.00"m";-$#,##0,,.00"m"
+		displayFolder: 04 Cash Flow
+		lineageTag: e68f2977-f8fe-40cc-b5d8-353671905107
+
+	/// Budgeted cash on the day before the period starts.
+	measure 'Opening Cash Budget' =
+			VAR AsOf = [As Of]
+			VAR DayBefore = [Period Start] - 1
+			VAR LastYearEnd = DATE(YEAR(AsOf) - 1, 12, 31)
+			RETURN
+			    CALCULATE(SUM(FactGL[Amount]), REMOVEFILTERS(DimDate), DimAccount[IsCash] = 1, FactGL[Date] <= LastYearEnd)
+			        + CALCULATE(SUM(FactPlan[Amount]), REMOVEFILTERS(DimDate), DimAccount[IsCash] = 1, FactPlan[Scenario] = "Budget", FactPlan[Date] > LastYearEnd, FactPlan[Date] <= DayBefore)
+		formatString: $#,##0,,.00"m";-$#,##0,,.00"m"
+		displayFolder: 04 Cash Flow
+		lineageTag: 50e46107-c0e4-4f77-8c40-7edb36bc0c83
+
+	/// Operating cash flow / EBITDA.
+	measure 'Cash Conversion %' = DIVIDE([Operating Cash Flow], [EBITDA])
+		formatString: 0.0%
+		displayFolder: 04 Cash Flow
+		lineageTag: 9587cd51-6623-476b-8460-3ffbcace88b6
+
+	/// Value of the statement line. Accounts come from MapLineAccount.
+	measure 'Line Actual' =
+			VAR StatementName = SELECTEDVALUE(DimLine[Statement])
+			VAR LineType = SELECTEDVALUE(DimLine[LineType])
+			VAR DisplaySign = SELECTEDVALUE(DimLine[DisplaySign])
+			VAR LineAccounts = TREATAS(VALUES(MapLineAccount[AccountKey]), DimAccount[AccountKey])
+			RETURN
+			    IF(
+			        HASONEVALUE(DimLine[LineKey]),
+			        SWITCH(
+			            TRUE(),
+			            LineType = "Margin", DIVIDE(CALCULATE([PL Actual], LineAccounts), [Revenue]),
+			            LineType = "Opening", [Opening Cash],
+			            LineType = "Closing", [Cash],
+			            StatementName = "P&L", DisplaySign * CALCULATE([PL Actual], LineAccounts),
+			            StatementName = "Balance sheet", DisplaySign * CALCULATE([BS Balance], LineAccounts),
+			            CALCULATE([CF Actual], LineAccounts)
+			        )
+			    )
+		displayFolder: 05 Statement Lines
+		lineageTag: 2662f2b6-4b4e-4f01-8cc7-7c74db871bf8
+
+		formatStringDefinition = IF(SELECTEDVALUE(DimLine[LineType]) = "Margin", "0.0%", "#,##0,,.00;(#,##0,,.00);-")
+
+	/// Budget for the statement line.
+	measure 'Line Budget' =
+			VAR StatementName = SELECTEDVALUE(DimLine[Statement])
+			VAR LineType = SELECTEDVALUE(DimLine[LineType])
+			VAR DisplaySign = SELECTEDVALUE(DimLine[DisplaySign])
+			VAR LineAccounts = TREATAS(VALUES(MapLineAccount[AccountKey]), DimAccount[AccountKey])
+			RETURN
+			    IF(
+			        HASONEVALUE(DimLine[LineKey]),
+			        SWITCH(
+			            TRUE(),
+			            LineType = "Margin", DIVIDE(CALCULATE([PL Budget], LineAccounts), [Revenue Budget]),
+			            LineType = "Opening", [Opening Cash Budget],
+			            LineType = "Closing", [Cash Budget],
+			            StatementName = "P&L", DisplaySign * CALCULATE([PL Budget], LineAccounts),
+			            StatementName = "Balance sheet", DisplaySign * CALCULATE([BS Budget], LineAccounts),
+			            CALCULATE([CF Budget], LineAccounts)
+			        )
+			    )
+		displayFolder: 05 Statement Lines
+		lineageTag: 9dcbb718-dbf5-4bbd-827d-f3b051c1e286
+
+		formatStringDefinition = IF(SELECTEDVALUE(DimLine[LineType]) = "Margin", "0.0%", "#,##0,,.00;(#,##0,,.00);-")
+
+	/// Statement line one year earlier.
+	measure 'Line Prior Year' =
+			VAR PriorEnd = EOMONTH([As Of], -12)
+			RETURN
+			    CALCULATE([Line Actual], REMOVEFILTERS(DimPeriod), DimPeriod[PeriodEnd] = PriorEnd)
+		displayFolder: 05 Statement Lines
+		lineageTag: 2aa58ca7-e955-44e5-b403-1307b90b75df
+
+		formatStringDefinition = IF(SELECTEDVALUE(DimLine[LineType]) = "Margin", "0.0%", "#,##0,,.00;(#,##0,,.00);-")
+
+	/// Follows the Compare slicer.
+	measure 'Line Compare' = IF([Compare Name] = "Budget", [Line Budget], [Line Prior Year])
+		displayFolder: 05 Statement Lines
+		lineageTag: ebeec1b2-8b4d-4bb8-a6f5-91fe25fbba2d
+
+		formatStringDefinition = IF(SELECTEDVALUE(DimLine[LineType]) = "Margin", "0.0%", "#,##0,,.00;(#,##0,,.00);-")
+
+	/// P&L: effect on profit, so extra cost is negative. Balance sheet and cash flow: plain difference.
+	measure 'Line Variance' =
+			VAR Gap = [Line Actual] - [Line Compare]
+			RETURN
+			    SWITCH(
+			        TRUE(),
+			        SELECTEDVALUE(DimLine[LineType]) = "Margin", ROUND(Gap * 100, 1),
+			        SELECTEDVALUE(DimLine[Statement]) = "P&L", Gap * SELECTEDVALUE(DimLine[DisplaySign]),
+			        Gap
+			    )
+		displayFolder: 05 Statement Lines
+		lineageTag: 4d91505b-f915-42bd-bd7e-bb32784f0d3c
+
+		formatStringDefinition = IF(SELECTEDVALUE(DimLine[LineType]) = "Margin", "+0.0"" pts"";-0.0"" pts"";0.0"" pts""", "+#,##0,,.00;(#,##0,,.00);-")
+
+	/// Variance as a share of the comparator.
+	measure 'Line Variance %' =
+			VAR Share = DIVIDE([Line Variance], ABS([Line Compare]))
+			RETURN
+			    IF(SELECTEDVALUE(DimLine[LineType]) <> "Margin" && ABS(Share) < 10, Share)
+		formatString: +0.0%;(0.0%);0.0%
+		displayFolder: 05 Statement Lines
+		lineageTag: 607629ac-013a-4b5b-b403-2a294864721b
+
+	/// 1 is favourable, -1 is adverse, 0 is neutral.
+	measure 'Line Tone' =
+			VAR ToneWeight = IF(SELECTEDVALUE(DimLine[Statement]) = "Balance sheet", SELECTEDVALUE(DimLine[Tone]), 1)
+			RETURN
+			    SIGN(IF(SELECTEDVALUE(DimLine[LineType]) = "Margin", [Line Variance], ROUND([Line Variance], -4))) * ToneWeight
+		formatString: 0
+		displayFolder: 05 Statement Lines
+		lineageTag: 19929001-b30d-4dc3-b37b-5f77c569ee4a
+
+	/// Text colour for variances.
+	measure 'Line Tone Colour' = SWITCH([Line Tone], 1, "#0A8060", -1, "#D93A2F", "#5F716B")
+		displayFolder: 05 Statement Lines
+		lineageTag: 40c42681-addb-4841-a2c4-e49440dc3f3b
+
+	/// Row tint for subtotals and totals.
+	measure 'Line Row Colour' = SWITCH(SELECTEDVALUE(DimLine[LineType]), "Subtotal", "#E9F8F2", "Total", "#CDEFE2", "Closing", "#CDEFE2", "#FFFFFF")
+		displayFolder: 05 Statement Lines
+		lineageTag: 5d47f96e-9699-474b-82a1-8941cd9232ed
+
+	/// Row text colour by line type.
+	measure 'Line Text Colour' = SWITCH(SELECTEDVALUE(DimLine[LineType]), "Margin", "#0A8060", "Detail", "#41544D", "Opening", "#41544D", "#10302A")
+		displayFolder: 05 Statement Lines
+		lineageTag: 18243b31-1920-40a8-a9e1-ff61d5030502
+
+	/// Bar is actual, dark tick is the comparator.
+	measure 'Line Bar' =
+			VAR Actual = [Line Actual]
+			VAR Compare = [Line Compare]
+			VAR ScaleMax =
+			    MAXX(
+			        FILTER(ALLSELECTED(DimLine), DimLine[LineType] <> "Margin"),
+			        CALCULATE(MAX(ABS([Line Actual]), ABS([Line Compare])))
+			    )
+			VAR LineType = SELECTEDVALUE(DimLine[LineType])
+			VAR BarWidth = MAX(2, ROUND(DIVIDE(ABS(Actual), ScaleMax) * 104, 1))
+			VAR TickAt = ROUND(DIVIDE(ABS(Compare), ScaleMax) * 104, 1)
+			VAR Fill = SWITCH(TRUE(), Actual < 0, "%23FF9B8F", LineType IN {"Subtotal", "Total", "Closing"}, "%2312B886", "%238EE0C5")
+			RETURN
+			    IF(
+			        LineType <> "Margin" && NOT ISBLANK(Actual),
+			        "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 110 20'>"
+			            & "<rect x='1' y='5' width='" & BarWidth & "' height='10' rx='3' fill='" & Fill & "'/>"
+			            & "<rect x='" & TickAt & "' y='2' width='2' height='16' rx='1' fill='%2310302A'/></svg>"
+			    )
+		displayFolder: 05 Statement Lines
+		lineageTag: 80014ba4-48fd-48ab-87cd-aaffc430602d
+		dataCategory: ImageUrl
+
+	/// Bar left of centre is below the comparator, right is above. Colour shows good or bad.
+	measure 'Line Variance Bar' =
+			VAR Gap = [Line Variance]
+			VAR Tone = [Line Tone]
+			VAR ScaleMax =
+			    MAXX(
+			        FILTER(ALLSELECTED(DimLine), DimLine[LineType] <> "Margin"),
+			        CALCULATE(ABS([Line Variance]))
+			    )
+			VAR BarWidth = MAX(1.5, ROUND(DIVIDE(ABS(Gap), ScaleMax) * 50, 1))
+			VAR Fill = SWITCH(Tone, 1, "%2312B886", -1, "%23FF6B5E", "%239DB2AB")
+			VAR StartAt = IF(Gap < 0, 55 - BarWidth, 55)
+			RETURN
+			    IF(
+			        SELECTEDVALUE(DimLine[LineType]) <> "Margin" && NOT ISBLANK(Gap),
+			        "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 110 20'>"
+			            & "<rect x='" & StartAt & "' y='5' width='" & BarWidth & "' height='10' rx='2.5' fill='" & Fill & "'/>"
+			            & "<rect x='54.5' y='1' width='1' height='18' fill='%2390A59E'/></svg>"
+			    )
+		displayFolder: 05 Statement Lines
+		lineageTag: 2ff4ecb8-6a92-4147-8b5e-aaf5e9938103
+		dataCategory: ImageUrl
+
+	/// Last twelve months as a sparkline.
+	measure 'Line Trend' =
+			VAR AsOf = [As Of]
+			VAR Points =
+			    ADDCOLUMNS(
+			        FILTER(ALL(DimPeriod[PeriodEnd]), DimPeriod[PeriodEnd] > EOMONTH(AsOf, -12) && DimPeriod[PeriodEnd] <= AsOf),
+			        "@Value",
+			            VAR PointEnd = DimPeriod[PeriodEnd]
+			            RETURN
+			                CALCULATE([Line Actual], REMOVEFILTERS(DimPeriod), DimPeriod[PeriodEnd] = PointEnd, REMOVEFILTERS(DimView), DimView[View] = "Month"),
+			        "@X", 4 + (11 - DATEDIFF(DimPeriod[PeriodEnd], AsOf, MONTH)) * 9.0909
+			    )
+			VAR LowValue = MINX(Points, [@Value])
+			VAR HighValue = MAXX(Points, [@Value])
+			VAR Span = IF(HighValue = LowValue, 1, HighValue - LowValue)
+			VAR PathText =
+			    CONCATENATEX(Points, ROUND([@X], 1) & "," & ROUND(17 - DIVIDE([@Value] - LowValue, Span) * 14, 1), " ", DimPeriod[PeriodEnd], ASC)
+			VAR LastValue = MAXX(FILTER(Points, DimPeriod[PeriodEnd] = AsOf), [@Value])
+			VAR LastY = ROUND(17 - DIVIDE(LastValue - LowValue, Span) * 14, 1)
+			VAR Stroke = IF(SELECTEDVALUE(DimLine[LineType]) = "Detail", "%237C6CF2", "%230A8060")
+			RETURN
+			    IF(
+			        NOT ISBLANK(LastValue),
+			        "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 110 20'>"
+			            & "<polyline points='" & PathText & "' fill='none' stroke='" & Stroke & "' stroke-width='1.8' stroke-linejoin='round' stroke-linecap='round'/>"
+			            & "<circle cx='104' cy='" & LastY & "' r='2.8' fill='" & Stroke & "'/></svg>"
+			    )
+		displayFolder: 05 Statement Lines
+		lineageTag: 906fc1fc-8a61-44c5-a92f-4e75bc7a6674
+		dataCategory: ImageUrl
+
+	/// Single-month value of Revenue for the last twelve months up to the closing date.
+	measure 'Revenue by Month' =
+			VAR PointEnd = MAX(DimDate[MonthEnd])
+			VAR AsOf = [As Of]
+			RETURN
+			    IF(
+			        PointEnd <= AsOf && PointEnd > EOMONTH(AsOf, -12),
+			        CALCULATE([Revenue], REMOVEFILTERS(DimDate), REMOVEFILTERS(DimPeriod), DimPeriod[PeriodEnd] = PointEnd, REMOVEFILTERS(DimView), DimView[View] = "Month")
+			    )
+		formatString: $#,##0,,.00"m";-$#,##0,,.00"m"
+		displayFolder: 06 Monthly Trends
+		lineageTag: 39ddbcce-c728-4bc7-95b9-162b5de7778b
+
+	/// Single-month value of Revenue Compare for the last twelve months up to the closing date.
+	measure 'Revenue Compare by Month' =
+			VAR PointEnd = MAX(DimDate[MonthEnd])
+			VAR AsOf = [As Of]
+			RETURN
+			    IF(
+			        PointEnd <= AsOf && PointEnd > EOMONTH(AsOf, -12),
+			        CALCULATE([Revenue Compare], REMOVEFILTERS(DimDate), REMOVEFILTERS(DimPeriod), DimPeriod[PeriodEnd] = PointEnd, REMOVEFILTERS(DimView), DimView[View] = "Month")
+			    )
+		formatString: $#,##0,,.00"m";-$#,##0,,.00"m"
+		displayFolder: 06 Monthly Trends
+		lineageTag: 943599f7-f3e4-499d-9200-ae5e6dc72c23
+
+	/// Single-month value of EBITDA for the last twelve months up to the closing date.
+	measure 'EBITDA by Month' =
+			VAR PointEnd = MAX(DimDate[MonthEnd])
+			VAR AsOf = [As Of]
+			RETURN
+			    IF(
+			        PointEnd <= AsOf && PointEnd > EOMONTH(AsOf, -12),
+			        CALCULATE([EBITDA], REMOVEFILTERS(DimDate), REMOVEFILTERS(DimPeriod), DimPeriod[PeriodEnd] = PointEnd, REMOVEFILTERS(DimView), DimView[View] = "Month")
+			    )
+		formatString: $#,##0,,.00"m";-$#,##0,,.00"m"
+		displayFolder: 06 Monthly Trends
+		lineageTag: e83aa510-4a03-4f4e-b1a9-41ed4cc24bbf
+
+	/// Single-month value of EBITDA Compare for the last twelve months up to the closing date.
+	measure 'EBITDA Compare by Month' =
+			VAR PointEnd = MAX(DimDate[MonthEnd])
+			VAR AsOf = [As Of]
+			RETURN
+			    IF(
+			        PointEnd <= AsOf && PointEnd > EOMONTH(AsOf, -12),
+			        CALCULATE([EBITDA Compare], REMOVEFILTERS(DimDate), REMOVEFILTERS(DimPeriod), DimPeriod[PeriodEnd] = PointEnd, REMOVEFILTERS(DimView), DimView[View] = "Month")
+			    )
+		formatString: $#,##0,,.00"m";-$#,##0,,.00"m"
+		displayFolder: 06 Monthly Trends
+		lineageTag: 8a02acf0-6cff-4672-a065-879948e6cbd7
+
+	/// Single-month value of Gross Margin % for the last twelve months up to the closing date.
+	measure 'Gross Margin by Month' =
+			VAR PointEnd = MAX(DimDate[MonthEnd])
+			VAR AsOf = [As Of]
+			RETURN
+			    IF(
+			        PointEnd <= AsOf && PointEnd > EOMONTH(AsOf, -12),
+			        CALCULATE([Gross Margin %], REMOVEFILTERS(DimDate), REMOVEFILTERS(DimPeriod), DimPeriod[PeriodEnd] = PointEnd, REMOVEFILTERS(DimView), DimView[View] = "Month")
+			    )
+		formatString: 0.0%
+		displayFolder: 06 Monthly Trends
+		lineageTag: 9693cd4f-0343-4abe-b670-9ba6bb2e6411
+
+	/// Single-month value of Operating Cash Flow for the last twelve months up to the closing date.
+	measure 'Operating Cash Flow by Month' =
+			VAR PointEnd = MAX(DimDate[MonthEnd])
+			VAR AsOf = [As Of]
+			RETURN
+			    IF(
+			        PointEnd <= AsOf && PointEnd > EOMONTH(AsOf, -12),
+			        CALCULATE([Operating Cash Flow], REMOVEFILTERS(DimDate), REMOVEFILTERS(DimPeriod), DimPeriod[PeriodEnd] = PointEnd, REMOVEFILTERS(DimView), DimView[View] = "Month")
+			    )
+		formatString: $#,##0,,.00"m";-$#,##0,,.00"m"
+		displayFolder: 06 Monthly Trends
+		lineageTag: d7237d65-9810-456c-9aaf-fecdf2c35c02
+
+	/// Single-month value of Free Cash Flow for the last twelve months up to the closing date.
+	measure 'Free Cash Flow by Month' =
+			VAR PointEnd = MAX(DimDate[MonthEnd])
+			VAR AsOf = [As Of]
+			RETURN
+			    IF(
+			        PointEnd <= AsOf && PointEnd > EOMONTH(AsOf, -12),
+			        CALCULATE([Free Cash Flow], REMOVEFILTERS(DimDate), REMOVEFILTERS(DimPeriod), DimPeriod[PeriodEnd] = PointEnd, REMOVEFILTERS(DimView), DimView[View] = "Month")
+			    )
+		formatString: $#,##0,,.00"m";-$#,##0,,.00"m"
+		displayFolder: 06 Monthly Trends
+		lineageTag: fe81ef9b-ff81-4ee4-9945-712870de08a0
+
+	/// Single-month value of Cash for the last twelve months up to the closing date.
+	measure 'Cash by Month' =
+			VAR PointEnd = MAX(DimDate[MonthEnd])
+			VAR AsOf = [As Of]
+			RETURN
+			    IF(
+			        PointEnd <= AsOf && PointEnd > EOMONTH(AsOf, -12),
+			        CALCULATE([Cash], REMOVEFILTERS(DimDate), REMOVEFILTERS(DimPeriod), DimPeriod[PeriodEnd] = PointEnd, REMOVEFILTERS(DimView), DimView[View] = "Month")
+			    )
+		formatString: $#,##0,,.00"m";-$#,##0,,.00"m"
+		displayFolder: 06 Monthly Trends
+		lineageTag: 0f97ead8-b437-439f-a666-3fee350cdd2b
+
+	/// Single-month value of Net Debt for the last twelve months up to the closing date.
+	measure 'Net Debt by Month' =
+			VAR PointEnd = MAX(DimDate[MonthEnd])
+			VAR AsOf = [As Of]
+			RETURN
+			    IF(
+			        PointEnd <= AsOf && PointEnd > EOMONTH(AsOf, -12),
+			        CALCULATE([Net Debt], REMOVEFILTERS(DimDate), REMOVEFILTERS(DimPeriod), DimPeriod[PeriodEnd] = PointEnd, REMOVEFILTERS(DimView), DimView[View] = "Month")
+			    )
+		formatString: $#,##0,,.00"m";-$#,##0,,.00"m"
+		displayFolder: 06 Monthly Trends
+		lineageTag: 35b34ae2-4427-4d40-b93a-03c5ecf03eec
+
+	/// Single-month value of Net Working Capital for the last twelve months up to the closing date.
+	measure 'Net Working Capital by Month' =
+			VAR PointEnd = MAX(DimDate[MonthEnd])
+			VAR AsOf = [As Of]
+			RETURN
+			    IF(
+			        PointEnd <= AsOf && PointEnd > EOMONTH(AsOf, -12),
+			        CALCULATE([Net Working Capital], REMOVEFILTERS(DimDate), REMOVEFILTERS(DimPeriod), DimPeriod[PeriodEnd] = PointEnd, REMOVEFILTERS(DimView), DimView[View] = "Month")
+			    )
+		formatString: $#,##0,,.00"m";-$#,##0,,.00"m"
+		displayFolder: 06 Monthly Trends
+		lineageTag: 2bcba2d1-7330-4569-9994-c94d5a1d4ca8
+
+	/// Single-month value of DSO for the last twelve months up to the closing date.
+	measure 'DSO by Month' =
+			VAR PointEnd = MAX(DimDate[MonthEnd])
+			VAR AsOf = [As Of]
+			RETURN
+			    IF(
+			        PointEnd <= AsOf && PointEnd > EOMONTH(AsOf, -12),
+			        CALCULATE([DSO], REMOVEFILTERS(DimDate), REMOVEFILTERS(DimPeriod), DimPeriod[PeriodEnd] = PointEnd, REMOVEFILTERS(DimView), DimView[View] = "Month")
+			    )
+		formatString: #,##0
+		displayFolder: 06 Monthly Trends
+		lineageTag: 31aae087-6eef-4565-b8e0-46d2b7bdb634
+
+	/// Single-month value of DIO for the last twelve months up to the closing date.
+	measure 'DIO by Month' =
+			VAR PointEnd = MAX(DimDate[MonthEnd])
+			VAR AsOf = [As Of]
+			RETURN
+			    IF(
+			        PointEnd <= AsOf && PointEnd > EOMONTH(AsOf, -12),
+			        CALCULATE([DIO], REMOVEFILTERS(DimDate), REMOVEFILTERS(DimPeriod), DimPeriod[PeriodEnd] = PointEnd, REMOVEFILTERS(DimView), DimView[View] = "Month")
+			    )
+		formatString: #,##0
+		displayFolder: 06 Monthly Trends
+		lineageTag: 2e92bee0-004c-4b63-a959-b4ce9aa1c09c
+
+	/// Single-month value of DPO for the last twelve months up to the closing date.
+	measure 'DPO by Month' =
+			VAR PointEnd = MAX(DimDate[MonthEnd])
+			VAR AsOf = [As Of]
+			RETURN
+			    IF(
+			        PointEnd <= AsOf && PointEnd > EOMONTH(AsOf, -12),
+			        CALCULATE([DPO], REMOVEFILTERS(DimDate), REMOVEFILTERS(DimPeriod), DimPeriod[PeriodEnd] = PointEnd, REMOVEFILTERS(DimView), DimView[View] = "Month")
+			    )
+		formatString: #,##0
+		displayFolder: 06 Monthly Trends
+		lineageTag: 44ed1552-0cdb-4a5e-a0c4-7325e1ad5028
+
+	/// Single-month value of Current Ratio for the last twelve months up to the closing date.
+	measure 'Current Ratio by Month' =
+			VAR PointEnd = MAX(DimDate[MonthEnd])
+			VAR AsOf = [As Of]
+			RETURN
+			    IF(
+			        PointEnd <= AsOf && PointEnd > EOMONTH(AsOf, -12),
+			        CALCULATE([Current Ratio], REMOVEFILTERS(DimDate), REMOVEFILTERS(DimPeriod), DimPeriod[PeriodEnd] = PointEnd, REMOVEFILTERS(DimView), DimView[View] = "Month")
+			    )
+		formatString: 0.00"x"
+		displayFolder: 06 Monthly Trends
+		lineageTag: 7d17b49e-81be-433c-aa10-6674d8308dd6
+
+	/// Single-month value of Quick Ratio for the last twelve months up to the closing date.
+	measure 'Quick Ratio by Month' =
+			VAR PointEnd = MAX(DimDate[MonthEnd])
+			VAR AsOf = [As Of]
+			RETURN
+			    IF(
+			        PointEnd <= AsOf && PointEnd > EOMONTH(AsOf, -12),
+			        CALCULATE([Quick Ratio], REMOVEFILTERS(DimDate), REMOVEFILTERS(DimPeriod), DimPeriod[PeriodEnd] = PointEnd, REMOVEFILTERS(DimView), DimView[View] = "Month")
+			    )
+		formatString: 0.00"x"
+		displayFolder: 06 Monthly Trends
+		lineageTag: b3b59bde-5c2d-4f64-8ff2-be569fe067a1
+
+	/// Single-month value of Return on Equity for the last twelve months up to the closing date.
+	measure 'Return on Equity by Month' =
+			VAR PointEnd = MAX(DimDate[MonthEnd])
+			VAR AsOf = [As Of]
+			RETURN
+			    IF(
+			        PointEnd <= AsOf && PointEnd > EOMONTH(AsOf, -12),
+			        CALCULATE([Return on Equity], REMOVEFILTERS(DimDate), REMOVEFILTERS(DimPeriod), DimPeriod[PeriodEnd] = PointEnd, REMOVEFILTERS(DimView), DimView[View] = "Month")
+			    )
+		formatString: 0.0%
+		displayFolder: 06 Monthly Trends
+		lineageTag: 69eabed6-f278-4d47-97cf-5624ebe3852a
+
+	/// Revenue sparkline for tables.
+	measure 'Revenue Trend' =
+			VAR AsOf = [As Of]
+			VAR Points =
+			    ADDCOLUMNS(
+			        FILTER(ALL(DimPeriod[PeriodEnd]), DimPeriod[PeriodEnd] > EOMONTH(AsOf, -12) && DimPeriod[PeriodEnd] <= AsOf),
+			        "@Value",
+			            VAR PointEnd = DimPeriod[PeriodEnd]
+			            RETURN
+			                CALCULATE([Revenue], REMOVEFILTERS(DimPeriod), DimPeriod[PeriodEnd] = PointEnd, REMOVEFILTERS(DimView), DimView[View] = "Month"),
+			        "@X", 4 + (11 - DATEDIFF(DimPeriod[PeriodEnd], AsOf, MONTH)) * 9.0909
+			    )
+			VAR LowValue = MINX(Points, [@Value])
+			VAR HighValue = MAXX(Points, [@Value])
+			VAR Span = IF(HighValue = LowValue, 1, HighValue - LowValue)
+			VAR PathText =
+			    CONCATENATEX(Points, ROUND([@X], 1) & "," & ROUND(17 - DIVIDE([@Value] - LowValue, Span) * 14, 1), " ", DimPeriod[PeriodEnd], ASC)
+			VAR LastValue = MAXX(FILTER(Points, DimPeriod[PeriodEnd] = AsOf), [@Value])
+			VAR LastY = ROUND(17 - DIVIDE(LastValue - LowValue, Span) * 14, 1)
+			VAR Stroke = "%2312B886"
+			RETURN
+			    IF(
+			        NOT ISBLANK(LastValue),
+			        "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 110 20'>"
+			            & "<polyline points='" & PathText & "' fill='none' stroke='" & Stroke & "' stroke-width='1.8' stroke-linejoin='round' stroke-linecap='round'/>"
+			            & "<circle cx='104' cy='" & LastY & "' r='2.8' fill='" & Stroke & "'/></svg>"
+			    )
+		displayFolder: 06 Monthly Trends
+		lineageTag: 1aa24132-120a-4303-ae4b-8e70c09771a7
+		dataCategory: ImageUrl
+
+	/// Bar is actual revenue, tick is the comparator.
+	measure 'Entity Revenue Bar' =
+			VAR Actual = [Revenue]
+			VAR Compare = [Revenue Compare]
+			VAR ScaleMax = MAXX(ALLSELECTED(DimEntity[Entity]), CALCULATE(MAX([Revenue], [Revenue Compare])))
+			RETURN
+			    IF(
+			        NOT ISBLANK(Actual) && HASONEVALUE(DimEntity[Entity]),
+			        "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 110 20'><rect x='1' y='5' width='104' height='10' rx='3' fill='%23E6F4EF'/>"
+			            & "<rect x='1' y='5' width='" & ROUND(DIVIDE(Actual, ScaleMax) * 104, 1) & "' height='10' rx='3' fill='%2312B886'/>"
+			            & "<rect x='" & ROUND(DIVIDE(Compare, ScaleMax) * 104, 1) & "' y='2' width='2' height='16' rx='1' fill='%2310302A'/></svg>"
+			    )
+		displayFolder: 06 Monthly Trends
+		lineageTag: c7a5fe02-38c5-43a8-84cd-3d12a18d3ae9
+		dataCategory: ImageUrl
+
+	/// Units, orders, service hours or subscriptions sold, by segment.
+	measure Units =
+			VAR PeriodFrom = [Period Start]
+			VAR PeriodTo = [As Of]
+			RETURN
+			    CALCULATE(SUM(FactVolume[Units]), FactVolume[Scenario] = "Actual", DATESBETWEEN(DimDate[Date], PeriodFrom, PeriodTo))
+		formatString: #,##0
+		displayFolder: 07 Drivers
+		lineageTag: ff3bd726-758c-4432-857c-7106e0c5d800
+
+	/// Budgeted units.
+	measure 'Units Budget' =
+			VAR PeriodFrom = [Period Start]
+			VAR PeriodTo = [As Of]
+			RETURN
+			    CALCULATE(SUM(FactVolume[Units]), FactVolume[Scenario] = "Budget", DATESBETWEEN(DimDate[Date], PeriodFrom, PeriodTo))
+		formatString: #,##0
+		displayFolder: 07 Drivers
+		lineageTag: e914909d-6c35-4fba-8974-d71a5c425a64
+
+	/// Units in the same period last year.
+	measure 'Units Prior Year' =
+			VAR PriorEnd = EOMONTH([As Of], -12)
+			RETURN
+			    CALCULATE([Units], REMOVEFILTERS(DimPeriod), DimPeriod[PeriodEnd] = PriorEnd)
+		formatString: #,##0
+		displayFolder: 07 Drivers
+		lineageTag: afc49713-d08f-48b7-893b-4641186bb088
+
+	/// Follows the Compare slicer.
+	measure 'Units Compare' = IF([Compare Name] = "Budget", [Units Budget], [Units Prior Year])
+		formatString: #,##0
+		displayFolder: 07 Drivers
+		lineageTag: 91b3eaf6-cef1-4c30-96ae-4a4b28d4c076
+
+	/// Change in units at the comparator price.
+	measure 'Volume Effect' =
+			SUMX(
+			    CROSSJOIN(VALUES(DimEntity[EntityKey]), VALUES(DimSegment[SegmentKey])),
+			    CALCULATE(DIVIDE(([Units] - [Units Compare]) * [Revenue Compare], [Units Compare]))
+			)
+		formatString: $#,##0,,.00"m";-$#,##0,,.00"m"
+		displayFolder: 07 Drivers
+		lineageTag: c34e2c3c-2c77-480c-92da-b084c89fa317
+
+	/// Change in price at actual units.
+	measure 'Price Effect' =
+			SUMX(
+			    CROSSJOIN(VALUES(DimEntity[EntityKey]), VALUES(DimSegment[SegmentKey])),
+			    CALCULATE([Revenue] - DIVIDE([Units] * [Revenue Compare], [Units Compare]))
+			)
+		formatString: $#,##0,,.00"m";-$#,##0,,.00"m"
+		displayFolder: 07 Drivers
+		lineageTag: a4587f08-67d9-43bc-802b-597d62509e79
+
+	/// Positive when direct costs are below the comparator.
+	measure 'Direct Cost Effect' = [Direct Costs Compare] - [Direct Costs]
+		formatString: $#,##0,,.00"m";-$#,##0,,.00"m"
+		displayFolder: 07 Drivers
+		lineageTag: 6456fa66-2ef1-4444-a52a-a0a485ddcdbf
+
+	/// Positive when overheads are below the comparator.
+	measure 'Overhead Effect' = [Operating Expenses Compare] - [Operating Expenses]
+		formatString: $#,##0,,.00"m";-$#,##0,,.00"m"
+		displayFolder: 07 Drivers
+		lineageTag: 4ebe7c3f-ed88-4482-a1b9-b15c919715cd
+
+	/// Effect of each P&L line on net profit against the comparator.
+	measure 'Bridge Value' =
+			CALCULATE(
+			    [Line Variance],
+			    KEEPFILTERS(DimLine[LineType] = "Detail"),
+			    KEEPFILTERS(DimLine[Statement] = "P&L")
+			)
+		formatString: $#,##0,,.00"m";-$#,##0,,.00"m"
+		displayFolder: 07 Drivers
+		lineageTag: 0a49aad3-c410-46f4-b966-60a6fc5f1b4d
+
+	/// Cash effect of each cash flow line.
+	measure 'Cash Bridge Value' =
+			CALCULATE(
+			    [Line Actual],
+			    KEEPFILTERS(DimLine[LineType] = "Detail"),
+			    KEEPFILTERS(DimLine[Statement] = "Cash flow")
+			)
+		formatString: $#,##0,,.00"m";-$#,##0,,.00"m"
+		displayFolder: 07 Drivers
+		lineageTag: bded3c7e-05b3-4e0a-8480-98f79d201b21
+
+	/// Effect of an account on profit against the comparator.
+	measure 'Account Variance' = [PL Actual] - [PL Compare]
+		formatString: $#,##0,,.00"m";-$#,##0,,.00"m"
+		displayFolder: 07 Drivers
+		lineageTag: d601e06e-11bf-41cb-bb47-e8dec3a08b87
+
+	/// Used to rank accounts.
+	measure 'Account Variance Size' = ABS([Account Variance])
+		formatString: $#,##0,,.00"m";-$#,##0,,.00"m"
+		displayFolder: 07 Drivers
+		lineageTag: a726f094-e60a-4c67-adeb-0e26cbc74cab
+
+	/// Bar colour for account variances.
+	measure 'Account Variance Colour' = IF([Account Variance] >= 0, "#12B886", "#FF6B5E")
+		displayFolder: 07 Drivers
+		lineageTag: 832dcb0c-940b-4dbb-a3c7-3619d1a53b23
+
+	/// Forecast for the months after the closing date, up to year end.
+	measure 'Remaining Forecast' =
+			VAR AsOf = [As Of]
+			VAR YearEnd = DATE(YEAR(AsOf), 12, 31)
+			RETURN
+			    CALCULATE(
+			        -SUM(FactPlan[Amount]),
+			        KEEPFILTERS(DimAccount[Statement] = "P&L"),
+			        FactPlan[Scenario] = "Forecast",
+			        DATESBETWEEN(DimDate[Date], AsOf + 1, YearEnd)
+			    )
+		formatString: #,##0,,.00;(#,##0,,.00);-
+		displayFolder: 08 Planning
+		lineageTag: 79daa193-5b93-4802-a3db-416b8d95d261
+
+	/// Year to date, whatever the View slicer says.
+	measure 'YTD Actual' = CALCULATE([PL Actual], REMOVEFILTERS(DimView), DimView[View] = "YTD")
+		formatString: #,##0,,.00;(#,##0,,.00);-
+		displayFolder: 08 Planning
+		lineageTag: a328af7d-9e08-429f-914a-d5763c149ca0
+
+	/// Scenario: change in remaining revenue.
+	measure 'Lever Revenue' = SELECTEDVALUE(LeverRevenue[Revenue change %], 0) / 100
+		formatString: +0%;-0%;0%
+		displayFolder: 08 Planning
+		lineageTag: 14a98d68-ed97-43c7-95c1-474abbf32e32
+
+	/// Scenario: change in remaining direct cost rate.
+	measure 'Lever Direct Cost' = SELECTEDVALUE(LeverDirectCost[Direct cost change %], 0) / 100
+		formatString: +0%;-0%;0%
+		displayFolder: 08 Planning
+		lineageTag: 98a55a1a-1d29-4c34-a9c7-dbc073ba5c0d
+
+	/// Scenario: change in remaining overheads.
+	measure 'Lever Overhead' = SELECTEDVALUE(LeverOverhead[Overhead change %], 0) / 100
+		formatString: +0%;-0%;0%
+		displayFolder: 08 Planning
+		lineageTag: 63f2bdfd-8cb7-454f-a3d0-a3e6d935c267
+
+	/// Effect of the three scenario sliders on the remaining months. Tax follows at 24%.
+	measure 'Lever Effect' =
+			VAR RevenueChange = [Lever Revenue]
+			VAR CostChange = [Lever Direct Cost]
+			VAR OverheadChange = [Lever Overhead]
+			VAR LineEffect =
+			    CALCULATE([Remaining Forecast], KEEPFILTERS(DimAccount[PLLevel] = 1)) * RevenueChange
+			        + CALCULATE([Remaining Forecast], KEEPFILTERS(DimAccount[PLLevel] = 2)) * ((1 + RevenueChange) * (1 + CostChange) - 1)
+			        + CALCULATE([Remaining Forecast], KEEPFILTERS(DimAccount[PLLevel] = 3)) * OverheadChange
+			VAR PreTaxEffect =
+			    CALCULATE([Remaining Forecast], REMOVEFILTERS(DimAccount), DimAccount[PLLevel] = 1) * RevenueChange
+			        + CALCULATE([Remaining Forecast], REMOVEFILTERS(DimAccount), DimAccount[PLLevel] = 2) * ((1 + RevenueChange) * (1 + CostChange) - 1)
+			        + CALCULATE([Remaining Forecast], REMOVEFILTERS(DimAccount), DimAccount[PLLevel] = 3) * OverheadChange
+			VAR TaxInScope = NOT ISBLANK(CALCULATE([Remaining Forecast], KEEPFILTERS(DimAccount[PLLevel] = 6)))
+			RETURN
+			    LineEffect - IF(TaxInScope, PreTaxEffect * 0.24, 0)
+		formatString: #,##0,,.00;(#,##0,,.00);-
+		displayFolder: 08 Planning
+		lineageTag: 561223bc-db8d-4792-8fb6-3f4f14ea34a7
+
+	/// Actual to date, plus forecast, plus scenario.
+	measure 'Full-Year Outlook' = [YTD Actual] + [Remaining Forecast] + [Lever Effect]
+		formatString: #,##0,,.00;(#,##0,,.00);-
+		displayFolder: 08 Planning
+		lineageTag: 8becf11c-72d0-47d9-8990-2b0fe94e8625
+
+	/// Budget for the whole fiscal year.
+	measure 'Full-Year Budget' =
+			VAR FiscalYear = YEAR([As Of])
+			RETURN
+			    CALCULATE(
+			        -SUM(FactPlan[Amount]),
+			        KEEPFILTERS(DimAccount[Statement] = "P&L"),
+			        FactPlan[Scenario] = "Budget",
+			        DATESBETWEEN(DimDate[Date], DATE(FiscalYear, 1, 1), DATE(FiscalYear, 12, 31))
+			    )
+		formatString: #,##0,,.00;(#,##0,,.00);-
+		displayFolder: 08 Planning
+		lineageTag: a9ecd2cc-3cd4-4e1a-ac68-8542b22ca80c
+
+	/// Full-year Revenue outlook including the scenario.
+	measure 'Outlook Revenue' = CALCULATE([Full-Year Outlook], KEEPFILTERS(DimAccount[PLLevel] = 1))
+		formatString: $#,##0,,.00"m";-$#,##0,,.00"m"
+		displayFolder: 08 Planning
+		lineageTag: f5347601-ae71-422a-94ac-1392fabc2906
+
+	/// Full-year Revenue budget.
+	measure 'FY Budget Revenue' = CALCULATE([Full-Year Budget], KEEPFILTERS(DimAccount[PLLevel] = 1))
+		formatString: $#,##0,,.00"m";-$#,##0,,.00"m"
+		displayFolder: 08 Planning
+		lineageTag: 2395d4e5-0fcc-48ed-b4a2-a0f84c0cca88
+
+	/// Full-year EBITDA outlook including the scenario.
+	measure 'Outlook EBITDA' = CALCULATE([Full-Year Outlook], KEEPFILTERS(DimAccount[PLLevel] <= 3))
+		formatString: $#,##0,,.00"m";-$#,##0,,.00"m"
+		displayFolder: 08 Planning
+		lineageTag: 5dc30f61-9fa2-47ff-afda-34bb61c1f397
+
+	/// Full-year EBITDA budget.
+	measure 'FY Budget EBITDA' = CALCULATE([Full-Year Budget], KEEPFILTERS(DimAccount[PLLevel] <= 3))
+		formatString: $#,##0,,.00"m";-$#,##0,,.00"m"
+		displayFolder: 08 Planning
+		lineageTag: bf5d568a-ba42-4328-ab20-efce350098f9
+
+	/// Full-year Net Profit outlook including the scenario.
+	measure 'Outlook Net Profit' = CALCULATE([Full-Year Outlook], KEEPFILTERS(DimAccount[PLLevel] <= 6))
+		formatString: $#,##0,,.00"m";-$#,##0,,.00"m"
+		displayFolder: 08 Planning
+		lineageTag: b1ba04d9-c159-4e8d-979a-8e7c9006310c
+
+	/// Full-year Net Profit budget.
+	measure 'FY Budget Net Profit' = CALCULATE([Full-Year Budget], KEEPFILTERS(DimAccount[PLLevel] <= 6))
+		formatString: $#,##0,,.00"m";-$#,##0,,.00"m"
+		displayFolder: 08 Planning
+		lineageTag: f74fdf22-8271-4606-b0d1-c9bb18b740b0
+
+	/// Year to date by P&L line.
+	measure 'Line YTD' =
+			VAR LineType = SELECTEDVALUE(DimLine[LineType])
+			VAR LineAccounts = TREATAS(VALUES(MapLineAccount[AccountKey]), DimAccount[AccountKey])
+			RETURN
+			    IF(
+			        SELECTEDVALUE(DimLine[Statement]) = "P&L",
+			        IF(
+			            LineType = "Margin",
+			            DIVIDE(CALCULATE([YTD Actual], LineAccounts), CALCULATE([YTD Actual], DimAccount[PLLevel] = 1)),
+			            SELECTEDVALUE(DimLine[DisplaySign]) * CALCULATE([YTD Actual], LineAccounts)
+			        )
+			    )
+		displayFolder: 08 Planning
+		lineageTag: 2b07f5e5-bb0b-4b08-a70b-3acd2cc22be8
+
+		formatStringDefinition = IF(SELECTEDVALUE(DimLine[LineType]) = "Margin", "0.0%", "#,##0,,.00;(#,##0,,.00);-")
+
+	/// Remaining months by P&L line, including the scenario.
+	measure 'Line To Go' =
+			VAR LineType = SELECTEDVALUE(DimLine[LineType])
+			VAR LineAccounts = TREATAS(VALUES(MapLineAccount[AccountKey]), DimAccount[AccountKey])
+			RETURN
+			    IF(
+			        SELECTEDVALUE(DimLine[Statement]) = "P&L",
+			        IF(
+			            LineType = "Margin",
+			            DIVIDE(CALCULATE([Remaining Forecast] + [Lever Effect], LineAccounts), CALCULATE([Remaining Forecast] + [Lever Effect], DimAccount[PLLevel] = 1)),
+			            SELECTEDVALUE(DimLine[DisplaySign]) * CALCULATE([Remaining Forecast] + [Lever Effect], LineAccounts)
+			        )
+			    )
+		displayFolder: 08 Planning
+		lineageTag: 33a3c886-10ac-4781-845d-2cf503fcb799
+
+		formatStringDefinition = IF(SELECTEDVALUE(DimLine[LineType]) = "Margin", "0.0%", "#,##0,,.00;(#,##0,,.00);-")
+
+	/// Full-year outlook by P&L line.
+	measure 'Line Outlook' =
+			VAR LineType = SELECTEDVALUE(DimLine[LineType])
+			VAR LineAccounts = TREATAS(VALUES(MapLineAccount[AccountKey]), DimAccount[AccountKey])
+			RETURN
+			    IF(
+			        SELECTEDVALUE(DimLine[Statement]) = "P&L",
+			        IF(
+			            LineType = "Margin",
+			            DIVIDE(CALCULATE([Full-Year Outlook], LineAccounts), CALCULATE([Full-Year Outlook], DimAccount[PLLevel] = 1)),
+			            SELECTEDVALUE(DimLine[DisplaySign]) * CALCULATE([Full-Year Outlook], LineAccounts)
+			        )
+			    )
+		displayFolder: 08 Planning
+		lineageTag: 5a005324-92a7-4c24-bd23-bcf2c6bc5a2d
+
+		formatStringDefinition = IF(SELECTEDVALUE(DimLine[LineType]) = "Margin", "0.0%", "#,##0,,.00;(#,##0,,.00);-")
+
+	/// Full-year budget by P&L line.
+	measure 'Line Full-Year Budget' =
+			VAR LineType = SELECTEDVALUE(DimLine[LineType])
+			VAR LineAccounts = TREATAS(VALUES(MapLineAccount[AccountKey]), DimAccount[AccountKey])
+			RETURN
+			    IF(
+			        SELECTEDVALUE(DimLine[Statement]) = "P&L",
+			        IF(
+			            LineType = "Margin",
+			            DIVIDE(CALCULATE([Full-Year Budget], LineAccounts), CALCULATE([Full-Year Budget], DimAccount[PLLevel] = 1)),
+			            SELECTEDVALUE(DimLine[DisplaySign]) * CALCULATE([Full-Year Budget], LineAccounts)
+			        )
+			    )
+		displayFolder: 08 Planning
+		lineageTag: a15b5df3-6743-415c-8fb4-46d4ee3a9b9a
+
+		formatStringDefinition = IF(SELECTEDVALUE(DimLine[LineType]) = "Margin", "0.0%", "#,##0,,.00;(#,##0,,.00);-")
+
+	/// Effect on profit of the outlook against budget.
+	measure 'Line Outlook Gap' =
+			VAR Gap = [Line Outlook] - [Line Full-Year Budget]
+			RETURN
+			    IF(SELECTEDVALUE(DimLine[LineType]) = "Margin", ROUND(Gap * 100, 1), Gap * SELECTEDVALUE(DimLine[DisplaySign]))
+		displayFolder: 08 Planning
+		lineageTag: 0932e466-268b-40c4-ade7-c87fc6dc6432
+
+		formatStringDefinition = IF(SELECTEDVALUE(DimLine[LineType]) = "Margin", "+0.0"" pts"";-0.0"" pts"";0.0"" pts""", "+#,##0,,.00;(#,##0,,.00);-")
+
+	/// Text colour for the outlook gap.
+	measure 'Line Outlook Gap Colour' = SWITCH(SIGN(IF(SELECTEDVALUE(DimLine[LineType]) = "Margin", [Line Outlook Gap], ROUND([Line Outlook Gap], -4))), 1, "#0A8060", -1, "#D93A2F", "#5F716B")
+		displayFolder: 08 Planning
+		lineageTag: acdc83c6-0c2a-406e-98b4-80bec775e532
+
+	/// Outlook gap as a bar.
+	measure 'Line Outlook Gap Bar' =
+			VAR Gap = [Line Outlook Gap]
+			VAR ScaleMax = MAXX(FILTER(ALLSELECTED(DimLine), DimLine[LineType] <> "Margin"), CALCULATE(ABS([Line Outlook Gap])))
+			VAR BarWidth = MAX(1.5, ROUND(DIVIDE(ABS(Gap), ScaleMax) * 50, 1))
+			RETURN
+			    IF(
+			        SELECTEDVALUE(DimLine[LineType]) <> "Margin" && NOT ISBLANK(Gap),
+			        "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 110 20'>"
+			            & "<rect x='" & IF(Gap < 0, 55 - BarWidth, 55) & "' y='5' width='" & BarWidth & "' height='10' rx='2.5' fill='" & IF(Gap >= 0, "%2312B886", "%23FF6B5E") & "'/>"
+			            & "<rect x='54.5' y='1' width='1' height='18' fill='%2390A59E'/></svg>"
+			    )
+		displayFolder: 08 Planning
+		lineageTag: af88e28a-4214-4e40-acbf-bc8acd6678be
+		dataCategory: ImageUrl
+
+	/// Actual Revenue by month of the fiscal year.
+	measure 'Revenue FY Actual' =
+			VAR AsOf = [As Of]
+			VAR PointEnd = EOMONTH(DATE(YEAR(AsOf), MAX(DimDate[MonthNo]), 1), 0)
+			RETURN
+			    IF(PointEnd <= AsOf, CALCULATE([PL Actual], REMOVEFILTERS(DimDate), REMOVEFILTERS(DimPeriod), DimPeriod[PeriodEnd] = PointEnd, REMOVEFILTERS(DimView), DimView[View] = "Month", KEEPFILTERS(DimAccount[PLLevel] = 1)))
+		formatString: $#,##0,,.00"m";-$#,##0,,.00"m"
+		displayFolder: 08 Planning
+		lineageTag: 99f9746b-d80f-45d6-a6d7-e33bc1e02471
+
+	/// Forecast Revenue by month of the fiscal year.
+	measure 'Revenue FY Forecast' =
+			VAR AsOf = [As Of]
+			VAR PointEnd = EOMONTH(DATE(YEAR(AsOf), MAX(DimDate[MonthNo]), 1), 0)
+			RETURN
+			    IF(
+			        PointEnd > AsOf,
+			        CALCULATE(-SUM(FactPlan[Amount]), REMOVEFILTERS(DimDate), FactPlan[Scenario] = "Forecast", FactPlan[Date] = PointEnd, KEEPFILTERS(DimAccount[PLLevel] >= 1), KEEPFILTERS(DimAccount[PLLevel] = 1))
+			            + DIVIDE(CALCULATE([Lever Effect], REMOVEFILTERS(DimDate), KEEPFILTERS(DimAccount[PLLevel] >= 1), KEEPFILTERS(DimAccount[PLLevel] = 1)), 12 - MONTH(AsOf))
+			    )
+		formatString: $#,##0,,.00"m";-$#,##0,,.00"m"
+		displayFolder: 08 Planning
+		lineageTag: a3440b1a-7b45-42d9-b1e0-0a8cc6b6c6eb
+
+	/// Budget Revenue by month of the fiscal year.
+	measure 'Revenue FY Budget' =
+			VAR AsOf = [As Of]
+			VAR PointEnd = EOMONTH(DATE(YEAR(AsOf), MAX(DimDate[MonthNo]), 1), 0)
+			RETURN
+			    CALCULATE(-SUM(FactPlan[Amount]), REMOVEFILTERS(DimDate), FactPlan[Scenario] = "Budget", FactPlan[Date] = PointEnd, KEEPFILTERS(DimAccount[PLLevel] >= 1), KEEPFILTERS(DimAccount[PLLevel] = 1))
+		formatString: $#,##0,,.00"m";-$#,##0,,.00"m"
+		displayFolder: 08 Planning
+		lineageTag: 09d37a00-9dc0-40b0-85ca-001202b986b9
+
+	/// Actual EBITDA by month of the fiscal year.
+	measure 'EBITDA FY Actual' =
+			VAR AsOf = [As Of]
+			VAR PointEnd = EOMONTH(DATE(YEAR(AsOf), MAX(DimDate[MonthNo]), 1), 0)
+			RETURN
+			    IF(PointEnd <= AsOf, CALCULATE([PL Actual], REMOVEFILTERS(DimDate), REMOVEFILTERS(DimPeriod), DimPeriod[PeriodEnd] = PointEnd, REMOVEFILTERS(DimView), DimView[View] = "Month", KEEPFILTERS(DimAccount[PLLevel] <= 3)))
+		formatString: $#,##0,,.00"m";-$#,##0,,.00"m"
+		displayFolder: 08 Planning
+		lineageTag: 8c62ecb5-ee3a-44f1-a25a-683831935f58
+
+	/// Forecast EBITDA by month of the fiscal year.
+	measure 'EBITDA FY Forecast' =
+			VAR AsOf = [As Of]
+			VAR PointEnd = EOMONTH(DATE(YEAR(AsOf), MAX(DimDate[MonthNo]), 1), 0)
+			RETURN
+			    IF(
+			        PointEnd > AsOf,
+			        CALCULATE(-SUM(FactPlan[Amount]), REMOVEFILTERS(DimDate), FactPlan[Scenario] = "Forecast", FactPlan[Date] = PointEnd, KEEPFILTERS(DimAccount[PLLevel] >= 1), KEEPFILTERS(DimAccount[PLLevel] <= 3))
+			            + DIVIDE(CALCULATE([Lever Effect], REMOVEFILTERS(DimDate), KEEPFILTERS(DimAccount[PLLevel] >= 1), KEEPFILTERS(DimAccount[PLLevel] <= 3)), 12 - MONTH(AsOf))
+			    )
+		formatString: $#,##0,,.00"m";-$#,##0,,.00"m"
+		displayFolder: 08 Planning
+		lineageTag: a60093e2-d9ec-4f58-89d3-babcef7e7e76
+
+	/// Budget EBITDA by month of the fiscal year.
+	measure 'EBITDA FY Budget' =
+			VAR AsOf = [As Of]
+			VAR PointEnd = EOMONTH(DATE(YEAR(AsOf), MAX(DimDate[MonthNo]), 1), 0)
+			RETURN
+			    CALCULATE(-SUM(FactPlan[Amount]), REMOVEFILTERS(DimDate), FactPlan[Scenario] = "Budget", FactPlan[Date] = PointEnd, KEEPFILTERS(DimAccount[PLLevel] >= 1), KEEPFILTERS(DimAccount[PLLevel] <= 3))
+		formatString: $#,##0,,.00"m";-$#,##0,,.00"m"
+		displayFolder: 08 Planning
+		lineageTag: 1f822cab-804f-4700-8314-1cc5b4ac68ed
+
+	/// Invoices issued and not yet paid at the closing date. Equals the ledger control account.
+	measure 'AR Open' =
+			VAR AsOf = [As Of]
+			RETURN
+			    CALCULATE(
+			        SUM(FactReceivable[Amount]),
+			        REMOVEFILTERS(DimDate),
+			        FactReceivable[InvoiceDate] <= AsOf,
+			        FILTER(ALL(FactReceivable[PaidDate]), FactReceivable[PaidDate] > AsOf || ISBLANK(FactReceivable[PaidDate]))
+			    )
+		formatString: $#,##0,,.00"m";-$#,##0,,.00"m"
+		displayFolder: 09 Receivables
+		lineageTag: f6897d5a-d5fa-4ebf-ac86-11fda3e7f732
+
+	/// Open invoices past their due date.
+	measure 'AR Overdue' =
+			VAR AsOf = [As Of]
+			RETURN
+			    CALCULATE([AR Open], FactReceivable[DueDate] < AsOf)
+		formatString: $#,##0,,.00"m";-$#,##0,,.00"m"
+		displayFolder: 09 Receivables
+		lineageTag: 30d29366-df98-4231-8e08-54ceb8bae644
+
+	/// Overdue share of open receivables.
+	measure 'AR Overdue %' = DIVIDE([AR Overdue], [AR Open])
+		formatString: 0.0%
+		displayFolder: 09 Receivables
+		lineageTag: 3fc67943-d322-427b-97a3-94c4941bddd1
+
+	/// Open receivables split by days past due.
+	measure 'AR Aged' =
+			VAR AsOf = [As Of]
+			VAR DaysFrom = MIN(DimAgeBucket[MinDays])
+			VAR DaysTo = MAX(DimAgeBucket[MaxDays])
+			RETURN
+			    CALCULATE([AR Open], FactReceivable[DueDate] <= AsOf - DaysFrom, FactReceivable[DueDate] >= AsOf - DaysTo)
+		formatString: $#,##0,,.00"m";-$#,##0,,.00"m"
+		displayFolder: 09 Receivables
+		lineageTag: 9a62ee72-e0f0-43b5-946c-7fe5402d76e7
+
+	/// Open invoices more than 90 days past due.
+	measure 'AR Over 90 Days' =
+			VAR AsOf = [As Of]
+			RETURN
+			    CALCULATE([AR Open], FactReceivable[DueDate] < AsOf - 90)
+		formatString: $#,##0,,.00"m";-$#,##0,,.00"m"
+		displayFolder: 09 Receivables
+		lineageTag: 9e027090-0089-4a6a-9dfa-ed63484ee5ae
+
+	/// Days past due of the oldest open invoice.
+	measure 'AR Oldest Days' =
+			VAR AsOf = [As Of]
+			VAR OldestDue =
+			    CALCULATE(
+			        MIN(FactReceivable[DueDate]),
+			        REMOVEFILTERS(DimDate),
+			        FactReceivable[InvoiceDate] <= AsOf,
+			        FILTER(ALL(FactReceivable[PaidDate]), FactReceivable[PaidDate] > AsOf || ISBLANK(FactReceivable[PaidDate]))
+			    )
+			RETURN
+			    IF(NOT ISBLANK(OldestDue), MAX(0, INT(AsOf - OldestDue)))
+		formatString: #,##0
+		displayFolder: 09 Receivables
+		lineageTag: 5bc5f362-2ad9-4d38-9b5e-5c5ea36ed63b
+
+	/// Cash collected from customers in the period.
+	measure 'AR Collected' =
+			VAR PeriodFrom = [Period Start]
+			VAR PeriodTo = [As Of]
+			RETURN
+			    CALCULATE(SUM(FactReceivable[Amount]), REMOVEFILTERS(DimDate), FactReceivable[PaidDate] >= PeriodFrom, FactReceivable[PaidDate] <= PeriodTo)
+		formatString: $#,##0,,.00"m";-$#,##0,,.00"m"
+		displayFolder: 09 Receivables
+		lineageTag: 614b3618-9a60-40da-9882-427216e29e3f
+
+	/// Open balance / credit limit.
+	measure 'Credit Limit Used %' = DIVIDE([AR Open], SUM(DimCustomer[CreditLimit]))
+		formatString: 0%
+		displayFolder: 09 Receivables
+		lineageTag: 73cf9465-aa67-4459-8ea2-590350894a6c
+
+	/// Text colour for the overdue share.
+	measure 'AR Overdue Colour' = SWITCH(TRUE(), [AR Overdue %] >= 0.5, "#D93A2F", [AR Overdue %] >= 0.25, "#A86400", "#0A8060")
+		displayFolder: 09 Receivables
+		lineageTag: 00fd9390-5cc6-4f59-b3c3-253a48e51ead
+
+	/// Green not due, yellow 1-30, orange 31-90, red over 90 days.
+	measure 'AR Aging Bar' =
+			VAR AsOf = [As Of]
+			VAR Total = [AR Open]
+			VAR ScaleMax = MAXX(ALLSELECTED(DimCustomer), [AR Open])
+			VAR Unit = DIVIDE(148, ScaleMax)
+			VAR W1 = ROUND(CALCULATE([AR Open], FactReceivable[DueDate] >= AsOf) * Unit, 1)
+			VAR W2 = ROUND(CALCULATE([AR Open], FactReceivable[DueDate] < AsOf, FactReceivable[DueDate] >= AsOf - 30) * Unit, 1)
+			VAR W3 = ROUND(CALCULATE([AR Open], FactReceivable[DueDate] < AsOf - 30, FactReceivable[DueDate] >= AsOf - 90) * Unit, 1)
+			VAR W4 = ROUND([AR Over 90 Days] * Unit, 1)
+			RETURN
+			    IF(
+			        NOT ISBLANK(Total),
+			        "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 150 20'>"
+			            & "<rect x='1' y='4' width='" & W1 + 0 & "' height='12' fill='%2312B886'/>"
+			            & "<rect x='" & 1 + W1 & "' y='4' width='" & W2 + 0 & "' height='12' fill='%23FFC145'/>"
+			            & "<rect x='" & 1 + W1 + W2 & "' y='4' width='" & W3 + 0 & "' height='12' fill='%23FF9457'/>"
+			            & "<rect x='" & 1 + W1 + W2 + W3 & "' y='4' width='" & W4 + 0 & "' height='12' fill='%23F0483E'/></svg>"
+			    )
+		displayFolder: 09 Receivables
+		lineageTag: 59417087-12e6-419f-95c3-ec8c57f923e2
+		dataCategory: ImageUrl
+
+	/// Supplier bills received and not yet paid. Equals the ledger control account.
+	measure 'AP Open' =
+			VAR AsOf = [As Of]
+			RETURN
+			    CALCULATE(
+			        SUM(FactPayable[Amount]),
+			        REMOVEFILTERS(DimDate),
+			        FactPayable[BillDate] <= AsOf,
+			        FILTER(ALL(FactPayable[PaidDate]), FactPayable[PaidDate] > AsOf || ISBLANK(FactPayable[PaidDate]))
+			    )
+		formatString: $#,##0,,.00"m";-$#,##0,,.00"m"
+		displayFolder: 10 Payables
+		lineageTag: 11e6d15e-8021-48c0-bebf-866375153f95
+
+	/// Open bills past their due date.
+	measure 'AP Overdue' =
+			VAR AsOf = [As Of]
+			RETURN
+			    CALCULATE([AP Open], FactPayable[DueDate] < AsOf)
+		formatString: $#,##0,,.00"m";-$#,##0,,.00"m"
+		displayFolder: 10 Payables
+		lineageTag: a392bcc9-30d2-4c96-85bb-540b07a6ae56
+
+	/// Overdue share of open payables.
+	measure 'AP Overdue %' = DIVIDE([AP Overdue], [AP Open]) + 0
+		formatString: 0.0%
+		displayFolder: 10 Payables
+		lineageTag: b29b3d57-8d18-4b3e-9b97-8d96df818e22
+
+	/// Open bills by days until due.
+	measure 'AP By Due Date' =
+			VAR AsOf = [As Of]
+			VAR DaysFrom = MIN(DimDueBucket[MinDays])
+			VAR DaysTo = MAX(DimDueBucket[MaxDays])
+			RETURN
+			    CALCULATE([AP Open], FactPayable[DueDate] >= AsOf + DaysFrom, FactPayable[DueDate] <= AsOf + DaysTo)
+		formatString: $#,##0,,.00"m";-$#,##0,,.00"m"
+		displayFolder: 10 Payables
+		lineageTag: ad6ca50a-9e5c-4513-a85b-5e032be3417b
+
+	/// Overdue plus everything due in the next 14 days.
+	measure 'AP Due In 14 Days' =
+			VAR AsOf = [As Of]
+			RETURN
+			    CALCULATE([AP Open], FactPayable[DueDate] <= AsOf + 14)
+		formatString: $#,##0,,.00"m";-$#,##0,,.00"m"
+		displayFolder: 10 Payables
+		lineageTag: d06343eb-39e7-4def-8a08-f63c64b9a4ef
+
+	/// Bills paid in the period.
+	measure 'AP Paid' =
+			VAR PeriodFrom = [Period Start]
+			VAR PeriodTo = [As Of]
+			RETURN
+			    CALCULATE(SUM(FactPayable[Amount]), REMOVEFILTERS(DimDate), FactPayable[PaidDate] >= PeriodFrom, FactPayable[PaidDate] <= PeriodTo)
+		formatString: $#,##0,,.00"m";-$#,##0,,.00"m"
+		displayFolder: 10 Payables
+		lineageTag: 88f68d1a-c99c-44bd-911e-5a07807c773c
+
+	/// Share of paid value that was paid by its due date.
+	measure 'AP Paid On Time %' =
+			VAR PeriodFrom = [Period Start]
+			VAR PeriodTo = [As Of]
+			VAR PaidOnTime =
+			    CALCULATE(
+			        SUM(FactPayable[Amount]),
+			        REMOVEFILTERS(DimDate),
+			        FILTER(
+			            ALL(FactPayable[PaidDate], FactPayable[DueDate]),
+			            FactPayable[PaidDate] >= PeriodFrom && FactPayable[PaidDate] <= PeriodTo && FactPayable[PaidDate] <= FactPayable[DueDate]
+			        )
+			    )
+			RETURN
+			    IF(NOT ISBLANK([AP Paid]), DIVIDE(PaidOnTime, [AP Paid]) + 0)
+		formatString: 0.0%
+		displayFolder: 10 Payables
+		lineageTag: ae7498ab-00a9-4b94-b770-68935c5f984d
+
+	/// Bills received in the period.
+	measure 'AP Purchases' =
+			VAR PeriodFrom = [Period Start]
+			VAR PeriodTo = [As Of]
+			RETURN
+			    CALCULATE(SUM(FactPayable[Amount]), DATESBETWEEN(DimDate[Date], PeriodFrom, PeriodTo))
+		formatString: $#,##0,,.00"m";-$#,##0,,.00"m"
+		displayFolder: 10 Payables
+		lineageTag: f7eca11f-94a7-4fa6-9f01-f355207befea
+
+	/// On-time payment share for the last twelve months.
+	measure 'AP Paid On Time by Month' =
+			VAR PointEnd = MAX(DimDate[MonthEnd])
+			VAR AsOf = [As Of]
+			RETURN
+			    IF(
+			        PointEnd <= AsOf && PointEnd > EOMONTH(AsOf, -12),
+			        CALCULATE([AP Paid On Time %], REMOVEFILTERS(DimDate), REMOVEFILTERS(DimPeriod), DimPeriod[PeriodEnd] = PointEnd, REMOVEFILTERS(DimView), DimView[View] = "Month")
+			    )
+		formatString: 0.0%
+		displayFolder: 10 Payables
+		lineageTag: 57584ee5-48fe-4ac5-889f-183ea6e4321d
+
+	/// Violet is open, red is overdue.
+	measure 'AP Vendor Bar' =
+			VAR Total = [AP Open]
+			VAR Overdue = [AP Overdue] + 0
+			VAR ScaleMax = MAXX(ALLSELECTED(DimVendor), [AP Open])
+			VAR FullWidth = ROUND(DIVIDE(Total, ScaleMax) * 148, 1)
+			VAR LateWidth = ROUND(DIVIDE(Overdue, ScaleMax) * 148, 1)
+			RETURN
+			    IF(
+			        NOT ISBLANK(Total),
+			        "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 150 20'>"
+			            & "<rect x='1' y='4' width='" & FullWidth & "' height='12' rx='2' fill='%237C6CF2'/>"
+			            & "<rect x='1' y='4' width='" & LateWidth & "' height='12' rx='2' fill='%23F0483E'/></svg>"
+			    )
+		displayFolder: 10 Payables
+		lineageTag: a539cec8-88de-4bdb-b184-3a9dd7bc9f92
+		dataCategory: ImageUrl
+
+	/// Text colour for the overdue share.
+	measure 'AP Overdue Colour' = SWITCH(TRUE(), [AP Overdue %] >= 0.25, "#D93A2F", [AP Overdue %] > 0, "#A86400", "#5F716B")
+		displayFolder: 10 Payables
+		lineageTag: 1cf09916-5d4b-4560-be38-b0617326ba10
+
+	/// Committed credit at the closing date.
+	measure 'Facility Limit' =
+			VAR AsOf = [As Of]
+			RETURN
+			    CALCULATE(SUM(FactFacility[LimitAmount]), REMOVEFILTERS(DimDate), FactFacility[Date] = AsOf)
+		formatString: $#,##0,,.00"m";-$#,##0,,.00"m"
+		displayFolder: 11 Liquidity
+		lineageTag: d9564b4c-aa93-456f-ba98-937176035148
+
+	/// Amount borrowed. Equals borrowings in the ledger.
+	measure 'Facility Drawn' =
+			VAR AsOf = [As Of]
+			RETURN
+			    CALCULATE(SUM(FactFacility[DrawnAmount]), REMOVEFILTERS(DimDate), FactFacility[Date] = AsOf)
+		formatString: $#,##0,,.00"m";-$#,##0,,.00"m"
+		displayFolder: 11 Liquidity
+		lineageTag: bdd03765-1a73-4ad0-8062-fdaa6f5040c8
+
+	/// Revolving credit still available. Term loans cannot be redrawn.
+	measure 'Undrawn Facilities' = CALCULATE([Facility Limit] - [Facility Drawn], KEEPFILTERS(DimFacility[FacilityType] = "Revolving credit"))
+		formatString: $#,##0,,.00"m";-$#,##0,,.00"m"
+		displayFolder: 11 Liquidity
+		lineageTag: 6684a818-5715-4e2d-a387-ffb4d81cec57
+
+	/// Cash plus undrawn revolving credit.
+	measure 'Total Liquidity' = [Cash] + [Undrawn Facilities]
+		formatString: $#,##0,,.00"m";-$#,##0,,.00"m"
+		displayFolder: 11 Liquidity
+		lineageTag: 4849adc3-7f53-4eb9-901b-ddcfb1d6e6be
+
+	/// Drawn / limit.
+	measure 'Facility Used %' = DIVIDE([Facility Drawn], [Facility Limit])
+		formatString: 0%
+		displayFolder: 11 Liquidity
+		lineageTag: 3bb73b1f-a78a-4d11-9171-736eff08894f
+
+	/// Share of the facility in use.
+	measure 'Facility Bar' =
+			VAR Used = [Facility Used %]
+			VAR Fill = SWITCH(TRUE(), Used >= 0.9, "%23FF6B5E", Used >= 0.7, "%23FFB020", "%2312B886")
+			RETURN
+			    IF(
+			        NOT ISBLANK(Used),
+			        "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 110 20'><rect x='1' y='5' width='106' height='10' rx='5' fill='%23E6F4EF'/>"
+			            & "<rect x='1' y='5' width='" & ROUND(MIN(1, Used) * 106, 1) & "' height='10' rx='5' fill='" & Fill & "'/></svg>"
+			    )
+		displayFolder: 11 Liquidity
+		lineageTag: 49f2809b-8abc-4d84-9130-4c81fa919b26
+		dataCategory: ImageUrl
+
+	/// Expected receipts by week.
+	measure 'Forecast Cash In' =
+			VAR AsOf = [As Of]
+			RETURN
+			    CALCULATE(SUM(FactCashForecast[Amount]), FactCashForecast[AsOfDate] = AsOf, FactCashForecast[Category] = "Customer receipts")
+		formatString: $#,##0,,.00"m";-$#,##0,,.00"m"
+		displayFolder: 11 Liquidity
+		lineageTag: aeaf1dcb-1135-42e6-93c9-abf28b04c63b
+
+	/// Expected payments by week, shown negative.
+	measure 'Forecast Cash Out' =
+			VAR AsOf = [As Of]
+			RETURN
+			    CALCULATE(SUM(FactCashForecast[Amount]), FactCashForecast[AsOfDate] = AsOf, FactCashForecast[Category] <> "Customer receipts")
+		formatString: $#,##0,,.00"m";-$#,##0,,.00"m"
+		displayFolder: 11 Liquidity
+		lineageTag: 97abdc9e-d64f-4723-b67a-c365104e038d
+
+	/// Cash at the end of each forecast week.
+	measure 'Forecast Closing Cash' =
+			VAR AsOf = [As Of]
+			VAR ThisWeek = MAX(DimWeek[WeekNo])
+			RETURN
+			    [Cash] + CALCULATE(SUM(FactCashForecast[Amount]), REMOVEFILTERS(DimWeek), DimWeek[WeekNo] <= ThisWeek, FactCashForecast[AsOfDate] = AsOf)
+		formatString: $#,##0,,.00"m";-$#,##0,,.00"m"
+		displayFolder: 11 Liquidity
+		lineageTag: 3afefb18-5965-493a-a118-d285369370f2
+
+	/// Lowest cash balance allowed by treasury policy.
+	measure 'Minimum Cash Policy' = SUM(DimEntity[MinCashPolicy])
+		formatString: $#,##0,,.00"m";-$#,##0,,.00"m"
+		displayFolder: 11 Liquidity
+		lineageTag: 2d2b0d24-3bb3-498e-b740-9e6f1c13fb31
+
+	/// Lowest week-end balance in the next 13 weeks.
+	measure 'Lowest Forecast Cash' = MINX(ALL(DimWeek[WeekNo]), CALCULATE([Forecast Closing Cash]))
+		formatString: $#,##0,,.00"m";-$#,##0,,.00"m"
+		displayFolder: 11 Liquidity
+		lineageTag: 13719314-7f05-4214-88aa-bc974006a527
+
+	/// Week number of the lowest balance.
+	measure 'Lowest Forecast Week' =
+			VAR Lowest = [Lowest Forecast Cash]
+			RETURN
+			    MINX(FILTER(ALL(DimWeek[WeekNo]), CALCULATE([Forecast Closing Cash]) <= Lowest + 0.005), DimWeek[WeekNo])
+		formatString: 0
+		displayFolder: 11 Liquidity
+		lineageTag: 1c92cd07-e7e6-465f-b922-95e497eea983
+
+	/// Current assets / current liabilities.
+	measure 'Current Ratio' = DIVIDE([Current Assets], [Current Liabilities])
+		formatString: 0.00"x"
+		displayFolder: 12 Ratios
+		lineageTag: 1e044826-a943-4373-be7e-2115934d51c0
+
+	/// (Cash + receivables) / current liabilities.
+	measure 'Quick Ratio' = DIVIDE([Cash] + [Trade Receivables], [Current Liabilities])
+		formatString: 0.00"x"
+		displayFolder: 12 Ratios
+		lineageTag: eb103bd0-b3fa-43e3-aecb-3298de037e95
+
+	/// Cash / current liabilities.
+	measure 'Cash Ratio' = DIVIDE([Cash], [Current Liabilities])
+		formatString: 0.00"x"
+		displayFolder: 12 Ratios
+		lineageTag: edf73567-a802-413d-991d-aaede4fa98e5
+
+	/// Rolling EBITDA.
+	measure 'EBITDA Last 12 Months' = CALCULATE([PL Last 12 Months], DimAccount[PLLevel] <= 3)
+		formatString: $#,##0,,.00"m";-$#,##0,,.00"m"
+		displayFolder: 12 Ratios
+		lineageTag: 8dec5b44-0c1b-49a7-be44-32f53e969837
+
+	/// Rolling operating profit.
+	measure 'Operating Profit Last 12 Months' = CALCULATE([PL Last 12 Months], DimAccount[PLLevel] <= 4)
+		formatString: $#,##0,,.00"m";-$#,##0,,.00"m"
+		displayFolder: 12 Ratios
+		lineageTag: d09267ab-b527-40e5-80fe-92d11adfba81
+
+	/// Rolling net profit.
+	measure 'Net Profit Last 12 Months' = CALCULATE([PL Last 12 Months], DimAccount[PLLevel] <= 6)
+		formatString: $#,##0,,.00"m";-$#,##0,,.00"m"
+		displayFolder: 12 Ratios
+		lineageTag: dcd1fd30-7f84-420b-b3c4-3935d85d6966
+
+	/// Rolling revenue.
+	measure 'Revenue Last 12 Months' = CALCULATE([PL Last 12 Months], DimAccount[PLLevel] = 1)
+		formatString: $#,##0,,.00"m";-$#,##0,,.00"m"
+		displayFolder: 12 Ratios
+		lineageTag: 07db0653-74a7-4d3b-b7b2-6a3495a0c7b1
+
+	/// Years of EBITDA needed to repay net debt.
+	measure 'Net Debt to EBITDA' = DIVIDE([Net Debt], [EBITDA Last 12 Months])
+		formatString: 0.00"x"
+		displayFolder: 12 Ratios
+		lineageTag: 5fa84d78-0df4-434e-8134-137af016ab24
+
+	/// Operating profit / net finance costs.
+	measure 'Interest Cover' = DIVIDE([Operating Profit Last 12 Months], -CALCULATE([PL Last 12 Months], DimAccount[PLLevel] = 5))
+		formatString: 0.0"x"
+		displayFolder: 12 Ratios
+		lineageTag: c8e8a2fc-3648-4c37-af71-f82497174947
+
+	/// Borrowings / equity.
+	measure 'Debt to Equity' = DIVIDE([Borrowings], [Total Equity])
+		formatString: 0.00"x"
+		displayFolder: 12 Ratios
+		lineageTag: ec58da0f-ba28-4628-a15d-440da0652d53
+
+	/// Days sales outstanding on the last three months of revenue.
+	measure DSO = DIVIDE([Gross Receivables], CALCULATE([PL Last 3 Months], DimAccount[PLLevel] = 1)) * [Days In Last 3 Months]
+		formatString: #,##0
+		displayFolder: 12 Ratios
+		lineageTag: 70d04d69-feba-4ccd-9e60-234c84cf0274
+
+	/// Budgeted DSO.
+	measure 'DSO Budget' = DIVIDE([Gross Receivables Budget], CALCULATE([PL Last 3 Months Budget], DimAccount[PLLevel] = 1)) * [Days In Last 3 Months]
+		formatString: #,##0
+		displayFolder: 12 Ratios
+		lineageTag: 869e9f8f-8ba3-4aa8-9c65-6487e27dc44f
+
+	/// Days inventory outstanding on the last three months of direct costs.
+	measure DIO = DIVIDE([Inventories], -CALCULATE([PL Last 3 Months], DimAccount[PLLevel] = 2)) * [Days In Last 3 Months]
+		formatString: #,##0
+		displayFolder: 12 Ratios
+		lineageTag: 2ebd7e9c-7931-4135-b88b-3cb277e88c08
+
+	/// Days payables outstanding on the last three months of direct costs.
+	measure DPO = DIVIDE([Trade Payables], -CALCULATE([PL Last 3 Months], DimAccount[PLLevel] = 2)) * [Days In Last 3 Months]
+		formatString: #,##0
+		displayFolder: 12 Ratios
+		lineageTag: f380d551-7057-4ea5-bfc4-caef4b0c2e17
+
+	/// Budgeted DPO.
+	measure 'DPO Budget' = DIVIDE([Trade Payables Budget], -CALCULATE([PL Last 3 Months Budget], DimAccount[PLLevel] = 2)) * [Days In Last 3 Months]
+		formatString: #,##0
+		displayFolder: 12 Ratios
+		lineageTag: 450f3d26-45ea-42e5-8193-7c0b09ebf51e
+
+	/// Days between paying suppliers and collecting from customers.
+	measure 'Cash Conversion Cycle' = [DSO] + [DIO] - [DPO]
+		formatString: #,##0
+		displayFolder: 12 Ratios
+		lineageTag: 59ae2f70-ceb2-4a83-8001-14058f6b13c5
+
+	/// Average of opening and closing equity over twelve months.
+	measure 'Average Equity' =
+			VAR PriorEnd = EOMONTH([As Of], -12)
+			RETURN
+			    DIVIDE([Total Equity] + CALCULATE([Total Equity], REMOVEFILTERS(DimPeriod), DimPeriod[PeriodEnd] = PriorEnd), 2)
+		formatString: $#,##0,,.00"m";-$#,##0,,.00"m"
+		displayFolder: 12 Ratios
+		lineageTag: 1ce1b64f-476b-4195-96f1-677057c55492
+
+	/// Rolling net profit / average equity.
+	measure 'Return on Equity' = DIVIDE([Net Profit Last 12 Months], [Average Equity])
+		formatString: 0.0%
+		displayFolder: 12 Ratios
+		lineageTag: 42c8898d-39e9-4b65-a5b9-ce317a489a21
+
+	/// Rolling operating profit / capital employed.
+	measure 'Return on Capital Employed' = DIVIDE([Operating Profit Last 12 Months], [Total Assets] - [Current Liabilities])
+		formatString: 0.0%
+		displayFolder: 12 Ratios
+		lineageTag: 52941bd1-62fe-429f-a195-0492f226f0df
+
+	/// Step 1 of return on equity.
+	measure 'DuPont Net Margin' = DIVIDE([Net Profit Last 12 Months], [Revenue Last 12 Months])
+		formatString: 0.0%
+		displayFolder: 12 Ratios
+		lineageTag: 2a47e5b8-863f-4bfd-ab31-a05b76257fa6
+
+	/// Step 2 of return on equity.
+	measure 'DuPont Asset Turnover' = DIVIDE([Revenue Last 12 Months], [Total Assets])
+		formatString: 0.00"x"
+		displayFolder: 12 Ratios
+		lineageTag: 08c918c1-e0b6-4700-83af-baa032c98eec
+
+	/// Step 3 of return on equity.
+	measure 'DuPont Equity Multiplier' = DIVIDE([Total Assets], [Average Equity])
+		formatString: 0.00"x"
+		displayFolder: 12 Ratios
+		lineageTag: 589c54ed-099c-42f4-9fef-6ea04a53fee3
+
+	/// Value of the ratio on the row.
+	measure 'Ratio Value' =
+			SWITCH(
+			    SELECTEDVALUE(DimRatio[RatioKey]),
+			    1, [Current Ratio],
+			    2, [Quick Ratio],
+			    3, [Cash Ratio],
+			    4, [Net Debt to EBITDA],
+			    5, [Interest Cover],
+			    6, [Debt to Equity],
+			    7, [DSO],
+			    8, [DIO],
+			    9, [DPO],
+			    10, [Cash Conversion Cycle],
+			    11, DIVIDE(CALCULATE([PL Last 12 Months], DimAccount[PLLevel] <= 2), [Revenue Last 12 Months]),
+			    12, DIVIDE([EBITDA Last 12 Months], [Revenue Last 12 Months]),
+			    13, [Return on Equity],
+			    14, [Return on Capital Employed]
+			)
+		displayFolder: 12 Ratios
+		lineageTag: f8002ab1-4f61-4d3e-9ca6-b71a01306cea
+
+		formatStringDefinition = SWITCH(SELECTEDVALUE(DimRatio[Unit]), "%", "0.0%", "days", "0"" days""", "0.00""x""")
+
+	/// Ratio one year earlier.
+	measure 'Ratio Prior Year' =
+			VAR PriorEnd = EOMONTH([As Of], -12)
+			RETURN
+			    CALCULATE([Ratio Value], REMOVEFILTERS(DimPeriod), DimPeriod[PeriodEnd] = PriorEnd)
+		displayFolder: 12 Ratios
+		lineageTag: aeca7959-257b-4a15-b7bf-dda43c836af3
+
+		formatStringDefinition = SWITCH(SELECTEDVALUE(DimRatio[Unit]), "%", "0.0%", "days", "0"" days""", "0.00""x""")
+
+	/// Target set in DimRatio.
+	measure 'Ratio Target' = SELECTEDVALUE(DimRatio[Target])
+		displayFolder: 12 Ratios
+		lineageTag: 3c63c104-4f95-4775-a822-7a24a9a04160
+
+		formatStringDefinition = SWITCH(SELECTEDVALUE(DimRatio[Unit]), "%", "0.0%", "days", "0"" days""", "0.00""x""")
+
+	/// Distance from target. Positive is better than target.
+	measure 'Ratio Score' = DIVIDE([Ratio Value] - [Ratio Target], ABS([Ratio Target])) * SELECTEDVALUE(DimRatio[BetterWhen])
+		formatString: +0%;-0%;0%
+		displayFolder: 12 Ratios
+		lineageTag: 95368c77-541f-432b-8e0b-d676b0c74a66
+
+	/// Close means within 10% of target.
+	measure 'Ratio Status' =
+			VAR Score = [Ratio Score]
+			RETURN
+			    SWITCH(TRUE(), ISBLANK(Score), BLANK(), Score >= 0, "On target", Score >= -0.1, "Close", "Off target")
+		displayFolder: 12 Ratios
+		lineageTag: 6365d137-c5c9-466b-9354-123f66bdeddc
+
+	/// Status text colour.
+	measure 'Ratio Colour' = SWITCH([Ratio Status], "On target", "#0A8060", "Close", "#A86400", "Off target", "#D93A2F", "#5F716B")
+		displayFolder: 12 Ratios
+		lineageTag: 3a757249-e144-477a-8f2b-9d51364690ae
+
+	/// Ratio over the last twelve months.
+	measure 'Ratio Trend' =
+			VAR AsOf = [As Of]
+			VAR Points =
+			    ADDCOLUMNS(
+			        FILTER(ALL(DimPeriod[PeriodEnd]), DimPeriod[PeriodEnd] > EOMONTH(AsOf, -12) && DimPeriod[PeriodEnd] <= AsOf),
+			        "@Value",
+			            VAR PointEnd = DimPeriod[PeriodEnd]
+			            RETURN
+			                CALCULATE([Ratio Value], REMOVEFILTERS(DimPeriod), DimPeriod[PeriodEnd] = PointEnd, REMOVEFILTERS(DimView), DimView[View] = "Month"),
+			        "@X", 4 + (11 - DATEDIFF(DimPeriod[PeriodEnd], AsOf, MONTH)) * 9.0909
+			    )
+			VAR LowValue = MINX(Points, [@Value])
+			VAR HighValue = MAXX(Points, [@Value])
+			VAR Span = IF(HighValue = LowValue, 1, HighValue - LowValue)
+			VAR PathText =
+			    CONCATENATEX(Points, ROUND([@X], 1) & "," & ROUND(17 - DIVIDE([@Value] - LowValue, Span) * 14, 1), " ", DimPeriod[PeriodEnd], ASC)
+			VAR LastValue = MAXX(FILTER(Points, DimPeriod[PeriodEnd] = AsOf), [@Value])
+			VAR LastY = ROUND(17 - DIVIDE(LastValue - LowValue, Span) * 14, 1)
+			VAR Stroke = SWITCH([Ratio Status], "On target", "%2312B886", "Close", "%23FFB020", "%23FF6B5E")
+			RETURN
+			    IF(
+			        NOT ISBLANK(LastValue),
+			        "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 110 20'>"
+			            & "<polyline points='" & PathText & "' fill='none' stroke='" & Stroke & "' stroke-width='1.8' stroke-linejoin='round' stroke-linecap='round'/>"
+			            & "<circle cx='104' cy='" & LastY & "' r='2.8' fill='" & Stroke & "'/></svg>"
+			    )
+		displayFolder: 12 Ratios
+		lineageTag: b2a4c0f1-4c30-4a4a-aac7-80e9d304e8a9
+		dataCategory: ImageUrl
+
+	/// Value of the KPI chosen by the card filter. The list lives in DimKPI.
+	measure 'KPI Value' =
+			SWITCH(
+			    SELECTEDVALUE(DimKPI[KPIKey]),
+			    1, [Revenue],
+			    2, [EBITDA],
+			    3, [Net Profit],
+			    4, [Free Cash Flow],
+			    5, [Cash],
+			    11, [Revenue],
+			    12, [Gross Profit],
+			    13, [EBITDA],
+			    14, [Net Profit],
+			    21, [Volume Effect],
+			    22, [Price Effect],
+			    23, [Direct Cost Effect],
+			    24, [Overhead Effect],
+			    31, [Gross Margin %],
+			    32, [EBITDA Margin %],
+			    33, [Operating Margin %],
+			    34, [Net Margin %],
+			    41, [Outlook Revenue],
+			    42, [Outlook EBITDA],
+			    43, [Outlook Net Profit],
+			    44, DIVIDE([Outlook EBITDA],[Outlook Revenue]),
+			    51, [Total Assets],
+			    52, [Net Working Capital],
+			    53, [Net Debt],
+			    54, [Total Equity],
+			    61, [Operating Cash Flow],
+			    62, [Capital Expenditure],
+			    63, [Free Cash Flow],
+			    64, [Cash Conversion %],
+			    71, [Cash],
+			    72, [Undrawn Facilities],
+			    73, [Total Liquidity],
+			    74, [Lowest Forecast Cash],
+			    81, [AR Open],
+			    82, [AR Overdue] + 0,
+			    83, [AR Overdue %],
+			    84, [DSO],
+			    91, [AP Open],
+			    92, [AP Overdue] + 0,
+			    93, [AP Paid On Time %],
+			    94, [DPO],
+			    101, [Return on Equity],
+			    102, [Current Ratio],
+			    103, [Net Debt to EBITDA],
+			    104, [Cash Conversion Cycle]
+			)
+		displayFolder: 13 KPI Cards
+		lineageTag: fed95455-d17a-4d3e-88bd-9b5e78eeb44e
+
+		formatStringDefinition = SELECTEDVALUE(DimKPI[FormatText], "0")
+
+	/// Budget of the KPI chosen by the card filter.
+	measure 'KPI Budget' =
+			SWITCH(
+			    SELECTEDVALUE(DimKPI[KPIKey]),
+			    1, [Revenue Budget],
+			    2, [EBITDA Budget],
+			    3, [Net Profit Budget],
+			    4, [Free Cash Flow Budget],
+			    5, [Cash Budget],
+			    11, [Revenue Budget],
+			    12, [Gross Profit Budget],
+			    13, [EBITDA Budget],
+			    14, [Net Profit Budget],
+			    31, [Gross Margin % Budget],
+			    32, [EBITDA Margin % Budget],
+			    33, [Operating Margin % Budget],
+			    34, [Net Margin % Budget],
+			    41, [FY Budget Revenue],
+			    42, [FY Budget EBITDA],
+			    43, [FY Budget Net Profit],
+			    44, DIVIDE([FY Budget EBITDA],[FY Budget Revenue]),
+			    51, [Total Assets Budget],
+			    52, [Net Working Capital Budget],
+			    53, [Net Debt Budget],
+			    54, [Total Equity Budget],
+			    61, [Operating Cash Flow Budget],
+			    62, [Capital Expenditure Budget],
+			    63, [Free Cash Flow Budget],
+			    64, DIVIDE([Operating Cash Flow Budget],[EBITDA Budget]),
+			    71, [Cash Budget],
+			    84, [DSO Budget],
+			    94, [DPO Budget]
+			)
+		displayFolder: 13 KPI Cards
+		lineageTag: 8254a899-e47e-4943-8d6c-a936a5336072
+
+		formatStringDefinition = SELECTEDVALUE(DimKPI[FormatText], "0")
+
+	/// KPI one year earlier.
+	measure 'KPI Prior Year' =
+			VAR PriorEnd = EOMONTH([As Of], -12)
+			RETURN
+			    CALCULATE([KPI Value], REMOVEFILTERS(DimPeriod), DimPeriod[PeriodEnd] = PriorEnd)
+		displayFolder: 13 KPI Cards
+		lineageTag: 1791e43d-ac64-4cc1-85e2-9ad1c2a500f6
+
+		formatStringDefinition = SELECTEDVALUE(DimKPI[FormatText], "0")
+
+	/// Comparator for the card. Some KPIs have no budget and always use prior year.
+	measure 'KPI Compare' =
+			SWITCH(
+			    SELECTEDVALUE(DimKPI[CompareMode]),
+			    "Toggle", IF([Compare Name] = "Budget", [KPI Budget], [KPI Prior Year]),
+			    "Full year", [KPI Budget],
+			    "Prior year", [KPI Prior Year]
+			)
+		displayFolder: 13 KPI Cards
+		lineageTag: 4863e905-2089-42eb-8adc-0b7a11ce3ac4
+
+		formatStringDefinition = SELECTEDVALUE(DimKPI[FormatText], "0")
+
+	/// Second line of the card.
+	measure 'KPI Compare Text' =
+			VAR Mode = SELECTEDVALUE(DimKPI[CompareMode])
+			VAR CompareText = SWITCH(Mode, "Toggle", [Compare Name], "Full year", "Full-year budget", "Prior year")
+			RETURN
+			    IF(
+			        Mode = "None",
+			        SWITCH(
+			            SELECTEDVALUE(DimKPI[KPIKey]),
+			            21, "Units sold, at comparator price",
+			            22, "Price achieved, at actual units",
+			            23, "Materials, labour, freight, partners",
+			            24, "Selling, administration, other"
+			        ),
+			        CompareText & " " & FORMAT([KPI Compare], SELECTEDVALUE(DimKPI[FormatText]))
+			    )
+		displayFolder: 13 KPI Cards
+		lineageTag: 11eaacc7-c25e-4e3c-ae83-5749827a40df
+
+	/// 1 is favourable, -1 is adverse, 0 is neutral or unchanged. Uses the change as printed on the card.
+	measure 'KPI Tone' =
+			VAR Unit = SELECTEDVALUE(DimKPI[Unit])
+			VAR Better = SELECTEDVALUE(DimKPI[BetterWhen])
+			VAR Actual = [KPI Value]
+			VAR Compare = [KPI Compare]
+			VAR Gap = Actual - Compare
+			VAR ShownChange =
+			    SWITCH(
+			        Unit,
+			        "Percent", ROUND(Gap * 100, 1),
+			        "Days", ROUND(Gap, 0),
+			        "Ratio", ROUND(Gap, 2),
+			        ROUND(DIVIDE(Gap, ABS(Compare)) * 100, 1)
+			    )
+			RETURN
+			    IF(Unit = "Impact", SIGN(Actual), SIGN(ShownChange) * Better)
+		formatString: 0
+		displayFolder: 13 KPI Cards
+		lineageTag: b78c7cc4-0ada-4411-885c-ef397ac541a8
+
+	/// Change line of the card.
+	measure 'KPI Delta Text' =
+			VAR Unit = SELECTEDVALUE(DimKPI[Unit])
+			VAR Better = SELECTEDVALUE(DimKPI[BetterWhen])
+			VAR Actual = [KPI Value]
+			VAR Compare = [KPI Compare]
+			VAR Gap = Actual - Compare
+			VAR ShownChange =
+			    SWITCH(
+			        Unit,
+			        "Percent", ROUND(Gap * 100, 1),
+			        "Days", ROUND(Gap, 0),
+			        "Ratio", ROUND(Gap, 2),
+			        ROUND(DIVIDE(Gap, ABS(Compare)) * 100, 1)
+			    )
+			VAR Against =
+			    SWITCH(SELECTEDVALUE(DimKPI[CompareMode]), "Toggle", [Compare Label], "Full year", "budget", "prior year")
+			VAR Arrow = IF(ShownChange > 0, UNICHAR(9650), UNICHAR(9660)) & " "
+			RETURN
+			    SWITCH(
+			        TRUE(),
+			        Unit = "Impact", IF(Actual >= 0, UNICHAR(9650) & " adds to EBITDA", UNICHAR(9660) & " takes from EBITDA"),
+			        ISBLANK(Compare), "No comparator",
+			        ShownChange = 0, "In line with " & Against,
+			        Unit = "Percent", Arrow & FORMAT(ABS(ShownChange), "0.0") & " pts vs " & Against,
+			        Unit = "Days", Arrow & FORMAT(ABS(ShownChange), "0") & " days vs " & Against,
+			        Unit = "Ratio", Arrow & FORMAT(ABS(ShownChange), "0.00") & "x vs " & Against,
+			        Arrow & FORMAT(ABS(ShownChange) / 100, "0.0%") & " vs " & Against
+			    )
+		displayFolder: 13 KPI Cards
+		lineageTag: 802c96b7-dbfc-4558-8fd3-fc83bc6b565d
+
+	/// Text colour for the change line.
+	measure 'KPI Colour' = SWITCH([KPI Tone], 1, "#0A8060", -1, "#D93A2F", "#5F716B")
+		displayFolder: 13 KPI Cards
+		lineageTag: 199858b3-ada6-4391-89a9-a07c6468945f
+
+	/// Bar is actual, dark tick is the comparator.
+	measure 'KPI Bullet' =
+			VAR Unit = SELECTEDVALUE(DimKPI[Unit])
+			VAR Better = SELECTEDVALUE(DimKPI[BetterWhen])
+			VAR Actual = [KPI Value]
+			VAR Compare = [KPI Compare]
+			VAR Gap = Actual - Compare
+			VAR ShownChange =
+			    SWITCH(
+			        Unit,
+			        "Percent", ROUND(Gap * 100, 1),
+			        "Days", ROUND(Gap, 0),
+			        "Ratio", ROUND(Gap, 2),
+			        ROUND(DIVIDE(Gap, ABS(Compare)) * 100, 1)
+			    )
+			VAR Tone = IF(Unit = "Impact", SIGN(Actual), SIGN(ShownChange) * Better)
+			VAR ActualSize = MAX(0, IF(Unit = "Impact", ABS(Actual), Actual))
+			VAR CompareSize = MAX(0, Compare)
+			VAR ScaleMax =
+			    IF(
+			        Unit = "Impact",
+			        MAX(MAX(ABS([Volume Effect]), ABS([Price Effect])), MAX(ABS([Direct Cost Effect]), ABS([Overhead Effect]))),
+			        MAX(ActualSize, CompareSize) * 1.12
+			    )
+			VAR BarWidth = MAX(4, ROUND(DIVIDE(ActualSize, ScaleMax) * 300, 1))
+			VAR TickAt = ROUND(DIVIDE(CompareSize, ScaleMax) * 300, 1)
+			VAR Fill = IF(Tone < 0, "%23FF6B5E", "%2312B886")
+			RETURN
+			    "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 300 13' width='300' height='13'>"
+			        & "<rect x='0' y='3' width='300' height='7' rx='3.5' fill='%23E6F4EF'/>"
+			        & "<rect x='0' y='3' width='" & BarWidth & "' height='7' rx='3.5' fill='" & Fill & "'/>"
+			        & IF(Unit <> "Impact" && CompareSize > 0, "<rect x='" & TickAt & "' y='0' width='3' height='13' rx='1.5' fill='%2310302A'/>")
+			        & "</svg>"
+		displayFolder: 13 KPI Cards
+		lineageTag: f4cbbecf-1931-4535-bfa1-098693eb68a9
+		dataCategory: ImageUrl
+
+	/// Executive: revenue headline.
+	measure 'Story Revenue' =
+			VAR Gap = [Revenue Variance]
+			VAR Pairs = ADDCOLUMNS(CROSSJOIN(VALUES(DimSegment[Segment]), VALUES(DimEntity[Entity])), "@Gap", CALCULATE([Revenue Variance]))
+			VAR Mover = TOPN(1, Pairs, [@Gap] * IF(Gap < 0, -1, 1), DESC, DimSegment[Segment], ASC, DimEntity[Entity], ASC)
+			VAR MoverName = MAXX(Mover, DimSegment[Segment] & " in " & DimEntity[Entity])
+			VAR MoverGap = MAXX(Mover, [@Gap])
+			RETURN
+			    "Revenue is " & IF(Gap < 0, "behind ", "ahead of ") & [Compare Label]
+			        & "|" & IF(Gap < 0, "-", "+") & FORMAT((ABS(Gap) + 0) / 1000000, "$0.00") & "m"
+			        & "|" & MoverName & " moved it most, at " & IF(MoverGap < 0, "-", "+") & FORMAT((ABS(MoverGap) + 0) / 1000000, "$0.00") & "m" & "."
+			        & "|" & SIGN(Gap)
+		isHidden
+		displayFolder: 14 Insights
+		lineageTag: da286c0f-1b75-4800-ae2a-95c85ff78ce7
+
+	/// Executive: margin headline.
+	measure 'Story Margin' =
+			VAR Gap = [EBITDA Margin Change]
+			VAR CostGap = ([Gross Margin %] - [Gross Margin % Compare]) * 100
+			VAR OverheadGap = ROUND(Gap, 1) - ROUND(CostGap, 1)
+			RETURN
+			    "EBITDA margin is " & FORMAT([EBITDA Margin %], "0.0%")
+			        & "|" & FORMAT(Gap, "+0.0;-0.0;0.0") & " pts"
+			        & "|Direct costs moved margin " & FORMAT(CostGap, "+0.0;-0.0;0.0") & " pts and overheads " & FORMAT(OverheadGap, "+0.0;-0.0;0.0") & " pts vs " & [Compare Label] & "."
+			        & "|" & SIGN(ROUND(Gap, 2))
+		isHidden
+		displayFolder: 14 Insights
+		lineageTag: 3c1af15e-4733-4059-b1fe-83daf3a5ae17
+
+	/// Executive: cash headline.
+	measure 'Story Cash' =
+			VAR Change = [Net Change In Cash]
+			RETURN
+			    "Cash " & IF(Change < 0, "fell", "grew") & " to " & FORMAT((ABS([Cash]) + 0) / 1000000, "$0.00") & "m"
+			        & "|" & IF(Change < 0, "-", "+") & FORMAT((ABS(Change) + 0) / 1000000, "$0.00") & "m"
+			        & "|Free cash flow was " & IF([Free Cash Flow] < 0, "-", "+") & FORMAT((ABS([Free Cash Flow]) + 0) / 1000000, "$0.00") & "m" & ". Loans and dividends moved " & IF([Financing Cash Flow] < 0, "-", "+") & FORMAT((ABS([Financing Cash Flow]) + 0) / 1000000, "$0.00") & "m" & "."
+			        & "|" & SIGN(Change)
+		isHidden
+		displayFolder: 14 Insights
+		lineageTag: 65b12098-d855-43e7-b628-3b86207d188c
+
+	/// P&L: worst line.
+	measure 'Story Drag' =
+			VAR Lines = ADDCOLUMNS(CALCULATETABLE(VALUES(DimLine[Line]), REMOVEFILTERS(DimLine), DimLine[Statement] = "P&L", DimLine[LineType] = "Detail"), "@Gap", CALCULATE([Line Variance], REMOVEFILTERS(DimLine[LineNo])), "@Pct", CALCULATE([Line Variance %], REMOVEFILTERS(DimLine[LineNo])))
+			VAR Pick = TOPN(1, Lines, [@Gap], ASC, DimLine[Line], ASC)
+			VAR Gap = MAXX(Pick, [@Gap])
+			VAR Pct = MAXX(Pick, [@Pct])
+			RETURN
+			    MAXX(Pick, DimLine[Line]) & IF(Gap < 0, " hurt most", " helped least")
+			        & "|" & IF(Gap < 0, "-", "+") & FORMAT((ABS(Gap) + 0) / 1000000, "$0.00") & "m"
+			        & "|" & FORMAT(ABS(Pct), "0.0%") & IF(Gap < 0, " worse than ", " better than ") & [Compare Label] & ". The full EBITDA variance is " & IF([EBITDA Variance] < 0, "-", "+") & FORMAT((ABS([EBITDA Variance]) + 0) / 1000000, "$0.00") & "m" & "."
+			        & "|" & SIGN(Gap)
+		isHidden
+		displayFolder: 14 Insights
+		lineageTag: 080815db-0a3c-41c1-8527-f142ba566bd9
+
+	/// P&L: best line.
+	measure 'Story Lift' =
+			VAR Lines = ADDCOLUMNS(CALCULATETABLE(VALUES(DimLine[Line]), REMOVEFILTERS(DimLine), DimLine[Statement] = "P&L", DimLine[LineType] = "Detail"), "@Gap", CALCULATE([Line Variance], REMOVEFILTERS(DimLine[LineNo])), "@Pct", CALCULATE([Line Variance %], REMOVEFILTERS(DimLine[LineNo])))
+			VAR Pick = TOPN(1, Lines, [@Gap], DESC, DimLine[Line], ASC)
+			VAR Gap = MAXX(Pick, [@Gap])
+			VAR Pct = MAXX(Pick, [@Pct])
+			RETURN
+			    MAXX(Pick, DimLine[Line]) & IF(Gap > 0, " helped most", " hurt least")
+			        & "|" & IF(Gap < 0, "-", "+") & FORMAT((ABS(Gap) + 0) / 1000000, "$0.00") & "m"
+			        & "|" & FORMAT(ABS(Pct), "0.0%") & IF(Gap > 0, " better than ", " worse than ") & [Compare Label] & ". It offsets " & FORMAT(ABS(DIVIDE(Gap, SUMX(FILTER(Lines, [@Gap] < 0), [@Gap]))), "0%") & " of the lines that fell short."
+			        & "|" & SIGN(Gap)
+		isHidden
+		displayFolder: 14 Insights
+		lineageTag: 3e4626b4-d3aa-40a7-9adc-939ebb071fc4
+
+	/// P&L: net profit.
+	measure 'Story Bottom Line' =
+			VAR Gap = [Net Profit Variance]
+			RETURN
+			    "Net profit lands " & IF(Gap < 0, "short of ", "above ") & [Compare Label]
+			        & "|" & IF(Gap < 0, "-", "+") & FORMAT((ABS(Gap) + 0) / 1000000, "$0.00") & "m"
+			        & "|Net margin is " & FORMAT([Net Margin %], "0.0%") & " against " & FORMAT([Net Margin % Compare], "0.0%") & ". The EBITDA variance is " & IF([EBITDA Variance] < 0, "-", "+") & FORMAT((ABS([EBITDA Variance]) + 0) / 1000000, "$0.00") & "m" & "."
+			        & "|" & SIGN(Gap)
+		isHidden
+		displayFolder: 14 Insights
+		lineageTag: 49b2a1b6-54cc-4062-b420-bde00ae27dd1
+
+	/// Drivers: worst account.
+	measure 'Story Worst Account' =
+			VAR Accounts = ADDCOLUMNS(CALCULATETABLE(VALUES(DimAccount[AccountName]), DimAccount[Statement] = "P&L", DimAccount[PLLevel] <= 3), "@Gap", [Account Variance])
+			VAR Pick = TOPN(1, Accounts, [@Gap], ASC, DimAccount[AccountName], ASC)
+			VAR Gap = MAXX(Pick, [@Gap])
+			RETURN
+			    MAXX(Pick, DimAccount[AccountName])
+			        & "|" & IF(Gap < 0, "-", "+") & FORMAT((ABS(Gap) + 0) / 1000000, "$0.00") & "m"
+			        & "|Without it, the EBITDA variance would be " & IF(([EBITDA Variance] - Gap) < 0, "-", "+") & FORMAT((ABS(([EBITDA Variance] - Gap)) + 0) / 1000000, "$0.00") & "m" & " instead of " & IF([EBITDA Variance] < 0, "-", "+") & FORMAT((ABS([EBITDA Variance]) + 0) / 1000000, "$0.00") & "m" & "."
+			        & "|" & SIGN(Gap)
+		isHidden
+		displayFolder: 14 Insights
+		lineageTag: 6fdf0af0-3a38-4f76-801b-ff8cd048d07f
+
+	/// Drivers: best account.
+	measure 'Story Best Account' =
+			VAR Accounts = ADDCOLUMNS(CALCULATETABLE(VALUES(DimAccount[AccountName]), DimAccount[Statement] = "P&L", DimAccount[PLLevel] <= 3), "@Gap", [Account Variance])
+			VAR Pick = TOPN(1, Accounts, [@Gap], DESC, DimAccount[AccountName], ASC)
+			VAR Gap = MAXX(Pick, [@Gap])
+			RETURN
+			    MAXX(Pick, DimAccount[AccountName])
+			        & "|" & IF(Gap < 0, "-", "+") & FORMAT((ABS(Gap) + 0) / 1000000, "$0.00") & "m"
+			        & "|The largest favourable account vs " & [Compare Label] & ", worth " & FORMAT(ABS(DIVIDE(Gap, [EBITDA])), "0.0%") & " of EBITDA."
+			        & "|" & SIGN(Gap)
+		isHidden
+		displayFolder: 14 Insights
+		lineageTag: 7268bc21-130f-4679-b6a6-39c3b7db48d7
+
+	/// Profitability: strongest gross margin.
+	measure 'Story Strong Segment' =
+			VAR Segments = ADDCOLUMNS(CALCULATETABLE(VALUES(DimSegment[Segment]), DimSegment[SegmentType] <> "Unallocated"), "@Margin", [Gross Margin %], "@Change", [Gross Margin Change], "@Share", DIVIDE([Gross Profit], CALCULATE([Gross Profit], ALLSELECTED(DimSegment))))
+			VAR Pick = TOPN(1, Segments, [@Margin], DESC, DimSegment[Segment], ASC)
+			VAR Change = MAXX(Pick, [@Change])
+			RETURN
+			    MAXX(Pick, DimSegment[Segment])
+			        & "|" & FORMAT(MAXX(Pick, [@Margin]), "0.0%")
+			        & "|Gross margin moved " & FORMAT(Change, "+0.0;-0.0;0.0") & " pts vs " & [Compare Label] & ". It brings " & FORMAT(MAXX(Pick, [@Share]), "0%") & " of gross profit."
+			        & "|1"
+		isHidden
+		displayFolder: 14 Insights
+		lineageTag: 73866b93-5a20-446d-ac73-4f990e0f03fb
+
+	/// Profitability: weakest gross margin.
+	measure 'Story Weak Segment' =
+			VAR Segments = ADDCOLUMNS(CALCULATETABLE(VALUES(DimSegment[Segment]), DimSegment[SegmentType] <> "Unallocated"), "@Margin", [Gross Margin %], "@Change", [Gross Margin Change], "@Share", DIVIDE([Gross Profit], CALCULATE([Gross Profit], ALLSELECTED(DimSegment))))
+			VAR Pick = TOPN(1, Segments, [@Margin], ASC, DimSegment[Segment], ASC)
+			VAR Change = MAXX(Pick, [@Change])
+			RETURN
+			    MAXX(Pick, DimSegment[Segment])
+			        & "|" & FORMAT(MAXX(Pick, [@Margin]), "0.0%")
+			        & "|Gross margin moved " & FORMAT(Change, "+0.0;-0.0;0.0") & " pts vs " & [Compare Label] & ". It brings " & FORMAT(MAXX(Pick, [@Share]), "0%") & " of gross profit."
+			        & "|-1"
+		isHidden
+		displayFolder: 14 Insights
+		lineageTag: 1c1c3322-c566-41fa-8c15-f0ba0a33b7a5
+
+	/// Planning: gap to budget.
+	measure 'Story Outlook Gap' =
+			VAR Gap = [Outlook EBITDA] - [FY Budget EBITDA]
+			VAR MonthsLeft = 12 - MONTH([As Of])
+			VAR ToGo = CALCULATE([Remaining Forecast] + [Lever Effect], DimAccount[PLLevel] <= 3)
+			RETURN
+			    "EBITDA lands " & IF(Gap < 0, "below budget", "above budget")
+			        & "|" & IF(Gap < 0, "-", "+") & FORMAT((ABS(Gap) + 0) / 1000000, "$0.00") & "m"
+			        & "|" & IF(MonthsLeft = 0, "The year is closed.", "To hit budget, each remaining month needs " & FORMAT((ABS(DIVIDE(ToGo - Gap, MonthsLeft)) + 0) / 1000000, "$0.00") & "m" & ". The outlook has " & FORMAT((ABS(DIVIDE(ToGo, MonthsLeft)) + 0) / 1000000, "$0.00") & "m" & ".")
+			        & "|" & SIGN(Gap)
+		isHidden
+		displayFolder: 14 Insights
+		lineageTag: 7cc7613f-77e4-4021-a52f-9e542b8331b9
+
+	/// Planning: scenario sliders.
+	measure 'Story Scenario' =
+			VAR Effect = CALCULATE([Lever Effect], DimAccount[PLLevel] <= 3)
+			RETURN
+			    IF(Effect = 0, "Move a slider to test a scenario", "Scenario " & IF(Effect > 0, "adds", "removes") & " EBITDA")
+			        & "|" & IF(Effect = 0, "$0.00m", IF(Effect < 0, "-", "+") & FORMAT((ABS(Effect) + 0) / 1000000, "$0.00") & "m")
+			        & "|Revenue " & FORMAT([Lever Revenue], "+0%;-0%;0%") & ", direct cost rate " & FORMAT([Lever Direct Cost], "+0%;-0%;0%") & ", overheads " & FORMAT([Lever Overhead], "+0%;-0%;0%") & " on the months still to go."
+			        & "|" & SIGN(Effect)
+		isHidden
+		displayFolder: 14 Insights
+		lineageTag: 1ebdaa29-13ba-498f-b2f1-3c9bf6b3d17e
+
+	/// Balance sheet: working capital.
+	measure 'Story Working Capital' =
+			VAR IsBudget = [Compare Name] = "Budget"
+			VAR PriorEnd = EOMONTH([As Of], -12)
+			VAR NwcGap = [Net Working Capital] - IF(IsBudget, [Net Working Capital Budget], CALCULATE([Net Working Capital], REMOVEFILTERS(DimPeriod), DimPeriod[PeriodEnd] = PriorEnd))
+			VAR ArGap = [Trade Receivables] - IF(IsBudget, [Trade Receivables Budget], CALCULATE([Trade Receivables], REMOVEFILTERS(DimPeriod), DimPeriod[PeriodEnd] = PriorEnd))
+			VAR InvGap = [Inventories] - IF(IsBudget, [Inventories Budget], CALCULATE([Inventories], REMOVEFILTERS(DimPeriod), DimPeriod[PeriodEnd] = PriorEnd))
+			RETURN
+			    "Working capital ties up " & IF(NwcGap > 0, "more", "less") & " cash"
+			        & "|" & IF(NwcGap < 0, "-", "+") & FORMAT((ABS(NwcGap) + 0) / 1000000, "$0.00") & "m"
+			        & "|Receivables moved " & IF(ArGap < 0, "-", "+") & FORMAT((ABS(ArGap) + 0) / 1000000, "$0.00") & "m" & " and inventories " & IF(InvGap < 0, "-", "+") & FORMAT((ABS(InvGap) + 0) / 1000000, "$0.00") & "m" & " vs " & [Compare Label] & "."
+			        & "|" & -SIGN(NwcGap)
+		isHidden
+		displayFolder: 14 Insights
+		lineageTag: 28a7d184-b5ae-4af9-af56-081e7d44eda7
+
+	/// Balance sheet: integrity control.
+	measure 'Story Balance Check' =
+			VAR Difference = [Balance Check]
+			RETURN
+			    IF(Difference = 0, "Assets equal liabilities and equity", "The balance sheet does not balance")
+			        & "|" & FORMAT(Difference, "$#,##0.00")
+			        & "|Open receivables and payables " & IF(ABS([AR Open] - [Gross Receivables]) < 1 && ABS([AP Open] - [Trade Payables]) < 1, "agree", "do not agree") & " with their ledger control accounts."
+			        & "|" & IF(Difference = 0, 1, -1)
+		isHidden
+		displayFolder: 14 Insights
+		lineageTag: 8396629d-8b67-4ec1-8cb8-06a492f8b9b9
+
+	/// Cash flow: conversion.
+	measure 'Story Conversion' =
+			VAR Rate = [Cash Conversion %]
+			RETURN
+			    FORMAT(Rate, "0%") & " of EBITDA became operating cash"
+			        & "|" & FORMAT((ABS([Operating Cash Flow]) + 0) / 1000000, "$0.00") & "m"
+			        & "|EBITDA was " & FORMAT((ABS([EBITDA]) + 0) / 1000000, "$0.00") & "m" & IF(Rate > 1, ". Working capital released the extra cash.", ". Working capital, tax and interest took the rest.")
+			        & "|" & IF(Rate >= 0.7, 1, -1)
+		isHidden
+		displayFolder: 14 Insights
+		lineageTag: 36138377-0dca-4010-950b-a93d856154f6
+
+	/// Cash flow: biggest outflow.
+	measure 'Story Cash Drain' =
+			VAR Lines = ADDCOLUMNS(CALCULATETABLE(VALUES(DimLine[Line]), REMOVEFILTERS(DimLine), DimLine[Statement] = "Cash flow", DimLine[LineType] = "Detail"), "@Cash", CALCULATE([Line Actual], REMOVEFILTERS(DimLine[LineNo])))
+			VAR Pick = TOPN(1, Lines, [@Cash], ASC, DimLine[Line], ASC)
+			VAR Amount = MAXX(Pick, [@Cash])
+			RETURN
+			    MAXX(Pick, DimLine[Line])
+			        & "|" & IF(Amount < 0, "-", "+") & FORMAT((ABS(Amount) + 0) / 1000000, "$0.00") & "m"
+			        & "|Equal to " & FORMAT(DIVIDE(ABS(Amount), [Operating Cash Flow]), "0%") & " of operating cash flow in the period."
+			        & "|" & SIGN(Amount)
+		isHidden
+		displayFolder: 14 Insights
+		lineageTag: 2013cf01-1d36-4ebc-819b-0c13ba00c8e1
+
+	/// Liquidity: lowest week.
+	measure 'Story Low Point' =
+			VAR Lowest = [Lowest Forecast Cash]
+			VAR Room = Lowest - [Minimum Cash Policy]
+			RETURN
+			    "Cash is lowest in week " & [Lowest Forecast Week]
+			        & "|" & FORMAT((ABS(Lowest) + 0) / 1000000, "$0.00") & "m"
+			        & "|That is " & FORMAT((ABS(Room) + 0) / 1000000, "$0.00") & "m" & IF(Room >= 0, " above", " below") & " the minimum cash policy of " & FORMAT((ABS([Minimum Cash Policy]) + 0) / 1000000, "$0.00") & "m" & "."
+			        & "|" & IF(Room >= 0, 1, -1)
+		isHidden
+		displayFolder: 14 Insights
+		lineageTag: f577de53-6c98-46d2-9a44-47e02d9476b6
+
+	/// Liquidity: next facility to mature.
+	measure 'Story Maturity' =
+			VAR AsOf = [As Of]
+			VAR Lines = ADDCOLUMNS(FILTER(SUMMARIZE(FactFacility, DimFacility[Facility], DimFacility[MaturityDate]), DimFacility[MaturityDate] > AsOf), "@Drawn", [Facility Drawn])
+			VAR Pick = TOPN(1, FILTER(Lines, [@Drawn] > 0), DimFacility[MaturityDate], ASC, DimFacility[Facility], ASC)
+			VAR Matures = MAXX(Pick, DimFacility[MaturityDate])
+			RETURN
+			    MAXX(Pick, DimFacility[Facility])
+			        & "|" & FORMAT((ABS(MAXX(Pick, [@Drawn])) + 0) / 1000000, "$0.00") & "m"
+			        & "|Drawn balance matures on " & FORMAT(Matures, "d mmm yyyy") & ", in " & DATEDIFF(AsOf, Matures, MONTH) & " months. " & IF(DATEDIFF(AsOf, Matures, MONTH) < 12, "Start renewal talks now.", "No action needed yet.")
+			        & "|" & IF(DATEDIFF(AsOf, Matures, MONTH) >= 12, 1, -1)
+		isHidden
+		displayFolder: 14 Insights
+		lineageTag: b121686c-af87-4b7f-9d85-5047343e9a78
+
+	/// Receivables: largest overdue customer.
+	measure 'Story Top Debtor' =
+			VAR Debtors = ADDCOLUMNS(VALUES(DimCustomer[Customer]), "@Late", [AR Overdue])
+			VAR Pick = TOPN(1, Debtors, [@Late], DESC, DimCustomer[Customer], ASC)
+			VAR DebtorName = MAXX(Pick, DimCustomer[Customer])
+			RETURN
+			    DebtorName
+			        & "|" & FORMAT((ABS(MAXX(Pick, [@Late])) + 0) / 1000000, "$0.00") & "m"
+			        & "|Overdue, " & FORMAT(DIVIDE(MAXX(Pick, [@Late]), [AR Overdue]), "0%") & " of all late debt. The oldest invoice is " & CALCULATE([AR Oldest Days], DimCustomer[Customer] = DebtorName) & " days late."
+			        & "|-1"
+		isHidden
+		displayFolder: 14 Insights
+		lineageTag: 5ebef2e2-57c0-439c-8c96-95e3c1e3e9cc
+
+	/// Receivables: old debt against allowance.
+	measure 'Story Old Debt' =
+			VAR Old = [AR Over 90 Days] + 0
+			VAR Allowance = -CALCULATE([BS Balance], DimAccount[AccountKey] = 1110)
+			RETURN
+			    "Debt over 90 days late"
+			        & "|" & FORMAT((ABS(Old) + 0) / 1000000, "$0.00") & "m"
+			        & "|" & IF(Old = 0, "No open invoice is more than 90 days late.", FORMAT(DIVIDE(Old, [AR Open]), "0.0%") & " of receivables. The allowance of " & FORMAT((ABS(Allowance) + 0) / 1000000, "$0.00") & "m" & " covers " & FORMAT(DIVIDE(Allowance, Old), "0%") & " of it.")
+			        & "|" & IF(Allowance >= Old, 1, -1)
+		isHidden
+		displayFolder: 14 Insights
+		lineageTag: 34a44a27-eef5-46f6-989f-23d7c759049e
+
+	/// Payables: near-term cash need.
+	measure 'Story Due Soon' =
+			VAR Due = [AP Due In 14 Days]
+			RETURN
+			    "To pay within 14 days"
+			        & "|" & FORMAT((ABS(Due) + 0) / 1000000, "$0.00") & "m"
+			        & "|" & FORMAT(DIVIDE(Due, [AP Open]), "0%") & " of open payables, and " & FORMAT(DIVIDE(Due, [Cash]), "0%") & " of cash on hand."
+			        & "|" & IF(Due <= [Cash] * 0.5, 1, -1)
+		isHidden
+		displayFolder: 14 Insights
+		lineageTag: 74d0c2a9-e0dc-4daf-9640-4c025535c1d6
+
+	/// Payables: largest supplier balance.
+	measure 'Story Top Vendor' =
+			VAR Vendors = ADDCOLUMNS(VALUES(DimVendor[Vendor]), "@Open", [AP Open])
+			VAR Pick = TOPN(1, Vendors, [@Open], DESC, DimVendor[Vendor], ASC)
+			VAR SupplierName = MAXX(Pick, DimVendor[Vendor])
+			RETURN
+			    SupplierName
+			        & "|" & FORMAT((ABS(MAXX(Pick, [@Open])) + 0) / 1000000, "$0.00") & "m"
+			        & "|" & FORMAT(DIVIDE(MAXX(Pick, [@Open]), [AP Open]), "0%") & " of open payables. On-time payment to this supplier is " & FORMAT(CALCULATE([AP Paid On Time %], DimVendor[Vendor] = SupplierName), "0%") & "."
+			        & "|0"
+		isHidden
+		displayFolder: 14 Insights
+		lineageTag: 0871ba5f-8a60-4a39-89e6-7fbeac25c23e
+
+	/// Ratios: weakest against target.
+	measure 'Story Weak Ratio' =
+			VAR Ratios = ADDCOLUMNS(CALCULATETABLE(SUMMARIZE(DimRatio, DimRatio[Ratio], DimRatio[RatioKey], DimRatio[Unit]), REMOVEFILTERS(DimRatio)), "@Score", CALCULATE([Ratio Score]), "@Value", CALCULATE([Ratio Value]), "@Target", CALCULATE([Ratio Target]))
+			VAR Pick = TOPN(1, Ratios, [@Score], ASC, DimRatio[RatioKey], ASC)
+			VAR Mask = SWITCH(MAXX(Pick, DimRatio[Unit]), "%", "0.0%", "days", "0 \d\a\y\s", "0.00x")
+			VAR Score = MAXX(Pick, [@Score])
+			RETURN
+			    MAXX(Pick, DimRatio[Ratio])
+			        & "|" & FORMAT(MAXX(Pick, [@Value]), Mask)
+			        & "|Target is " & FORMAT(MAXX(Pick, [@Target]), Mask) & ". The result is " & FORMAT(ABS(Score), "0%") & IF(Score < 0, " worse.", " better.")
+			        & "|" & SIGN(Score)
+		isHidden
+		displayFolder: 14 Insights
+		lineageTag: f91592e3-9a4e-40a2-88a2-7d9b4f7cf85e
+
+	/// Ratios: strongest against target.
+	measure 'Story Strong Ratio' =
+			VAR Ratios = ADDCOLUMNS(CALCULATETABLE(SUMMARIZE(DimRatio, DimRatio[Ratio], DimRatio[RatioKey], DimRatio[Unit]), REMOVEFILTERS(DimRatio)), "@Score", CALCULATE([Ratio Score]), "@Value", CALCULATE([Ratio Value]), "@Target", CALCULATE([Ratio Target]))
+			VAR Pick = TOPN(1, Ratios, [@Score], DESC, DimRatio[RatioKey], ASC)
+			VAR Mask = SWITCH(MAXX(Pick, DimRatio[Unit]), "%", "0.0%", "days", "0 \d\a\y\s", "0.00x")
+			VAR Score = MAXX(Pick, [@Score])
+			RETURN
+			    MAXX(Pick, DimRatio[Ratio])
+			        & "|" & FORMAT(MAXX(Pick, [@Value]), Mask)
+			        & "|Target is " & FORMAT(MAXX(Pick, [@Target]), Mask) & ". The result is " & FORMAT(ABS(Score), "0%") & IF(Score < 0, " worse.", " better.")
+			        & "|" & SIGN(Score)
+		isHidden
+		displayFolder: 14 Insights
+		lineageTag: 0330bd20-ac3f-41d8-89a4-b578f3f0e221
+
+	/// Headline, value, sentence and tone in one string, split by the measures below.
+	measure 'Insight Text' =
+			SWITCH(
+			    SELECTEDVALUE(DimInsight[InsightKey]),
+			    1, [Story Revenue],
+			    2, [Story Margin],
+			    3, [Story Cash],
+			    4, [Story Drag],
+			    5, [Story Lift],
+			    6, [Story Bottom Line],
+			    7, [Story Worst Account],
+			    8, [Story Best Account],
+			    9, [Story Strong Segment],
+			    10, [Story Weak Segment],
+			    11, [Story Outlook Gap],
+			    12, [Story Scenario],
+			    13, [Story Working Capital],
+			    14, [Story Balance Check],
+			    15, [Story Conversion],
+			    16, [Story Cash Drain],
+			    17, [Story Low Point],
+			    18, [Story Maturity],
+			    19, [Story Top Debtor],
+			    20, [Story Old Debt],
+			    21, [Story Due Soon],
+			    22, [Story Top Vendor],
+			    23, [Story Weak Ratio],
+			    24, [Story Strong Ratio]
+			)
+		isHidden
+		displayFolder: 14 Insights
+		lineageTag: fd3cdacf-71bd-44df-b17b-03a46352d98c
+
+	/// Headline of the insight card.
+	measure 'Insight Headline' = PATHITEM([Insight Text], 1)
+		displayFolder: 14 Insights
+		lineageTag: 616936a8-ab14-482b-a674-d11f8aa0c8b6
+
+	/// Number on the insight card.
+	measure 'Insight Value' = PATHITEM([Insight Text], 2)
+		displayFolder: 14 Insights
+		lineageTag: 4904337e-f632-4012-b859-e887cee0fb67
+
+	/// Explanation on the insight card.
+	measure 'Insight Sentence' = PATHITEM([Insight Text], 3)
+		displayFolder: 14 Insights
+		lineageTag: 117a5e07-3605-4c67-98dc-7de0a607e1ca
+
+	/// Colour of the insight number.
+	measure 'Insight Colour' = SWITCH(PATHITEM([Insight Text], 4), "1", "#0A8060", "-1", "#D93A2F", "#5B4BD6")
+		displayFolder: 14 Insights
+		lineageTag: ffd0ec52-9af9-460a-bc7c-8fd9585e72d0
+
+	column Placeholder
+		dataType: string
+		isHidden
+		lineageTag: f62caeec-ebb6-499c-ac9d-094a7519c5cc
+		summarizeBy: none
+		sourceColumn: Placeholder
+
+	partition _Measures-partition = m
+		mode: import
+		source = #table(type table [Placeholder = text], {})
+
+	annotation PBI_ResultType = Table
+

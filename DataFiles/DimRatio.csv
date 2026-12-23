@@ -1,0 +1,15 @@
+RatioKey,Ratio,Category,Target,BetterWhen,Unit,Definition
+1,Current ratio,Liquidity,1.5,1,x,Current assets / current liabilities
+2,Quick ratio,Liquidity,1.1,1,x,(Cash + receivables) / current liabilities
+3,Cash ratio,Liquidity,0.6,1,x,Cash / current liabilities
+4,Net debt to EBITDA,Leverage,1.0,-1,x,Net debt / last 12 months EBITDA
+5,Interest cover,Leverage,8,1,x,Last 12 months operating profit / net finance costs
+6,Debt to equity,Leverage,0.75,-1,x,Borrowings / total equity
+7,Days sales outstanding,Efficiency,60,-1,days,Receivables / last 3 months revenue x days
+8,Days inventory outstanding,Efficiency,40,-1,days,Inventories / last 3 months direct costs x days
+9,Days payables outstanding,Efficiency,50,1,days,Trade payables / last 3 months direct costs x days
+10,Cash conversion cycle,Efficiency,50,-1,days,DSO + DIO - DPO
+11,Gross margin,Profitability,0.42,1,%,Last 12 months gross profit / revenue
+12,EBITDA margin,Profitability,0.22,1,%,Last 12 months EBITDA / revenue
+13,Return on equity,Profitability,0.3,1,%,Last 12 months net profit / average equity
+14,Return on capital employed,Profitability,0.24,1,%,Last 12 months operating profit / (total assets - current liabilities)

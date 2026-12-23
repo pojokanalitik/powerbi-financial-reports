@@ -1,0 +1,41 @@
+CustomerKey,Customer,Industry,PaymentTermsDays,CreditLimit
+101,Borneo Timberworks,Forestry,30,200000
+102,Harbourline Freight Co,Logistics,30,450000
+103,Katulampa Foods,Food & Beverage,60,900000
+104,Merapi Cement Works,Construction,60,1025000
+105,Selat Marine Supply,Marine,30,100000
+106,Bumi Lestari Agro,Agriculture,45,200000
+107,Cakrawala Packaging,Packaging,60,950000
+108,Rimba Paper Mills,Paper,45,2650000
+109,Tirta Beverage Group,Food & Beverage,30,850000
+110,Sagara Shipyards,Marine,60,800000
+111,Orchid Precision Eng,Manufacturing,30,100000
+112,Straits Biotech Labs,Healthcare,45,125000
+113,Lionsgate Robotics Asia,Manufacturing,30,800000
+114,Kallang Cold Chain,Logistics,45,300000
+115,Marina Data Centres,Technology,45,400000
+116,Tanjong Print House,Packaging,45,100000
+117,Jurong Metalcraft,Manufacturing,45,400000
+118,Punggol Medical Devices,Healthcare,30,650000
+119,Raffles Quay Catering,Food & Beverage,30,200000
+120,Changi Aeroparts,Manufacturing,60,775000
+121,Perak Rubber Works,Manufacturing,30,150000
+122,Penang Circuit Makers,Technology,45,150000
+123,Selangor Glass Co,Manufacturing,30,175000
+124,Johor Palm Refining,Agriculture,45,475000
+125,Melaka Textiles,Manufacturing,45,225000
+126,Kinta Mining Supply,Mining,60,875000
+127,Klang Valley Logistics,Logistics,45,225000
+128,Sabah Seafood Exports,Food & Beverage,60,275000
+129,Ipoh Ceramics,Manufacturing,45,150000
+130,Putra Building Systems,Construction,45,475000
+131,Gumtree Dairy Co,Food & Beverage,30,300000
+132,Southern Cross Haulage,Logistics,30,225000
+133,Redgum Construction,Construction,45,275000
+134,Coral Bay Resorts,Hospitality,45,100000
+135,Yarra Food Processors,Food & Beverage,30,400000
+136,Pilbara Drill Services,Mining,60,475000
+137,Wattle Grain Handling,Agriculture,45,175000
+138,Tasman Boatbuilders,Marine,45,200000
+139,Swan River Winery,Food & Beverage,60,175000
+140,Outback Energy Services,Energy,30,225000

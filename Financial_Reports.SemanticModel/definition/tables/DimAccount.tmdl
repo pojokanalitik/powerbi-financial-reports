@@ -1,0 +1,70 @@
+/// Chart of accounts with P&L level, balance sheet class and cash flow class.
+table DimAccount
+	lineageTag: 29e43026-9191-4b04-90ae-8d804f894f5e
+
+	column AccountKey
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 2527acf3-b0ef-4b02-983c-180b6c2f11c0
+		summarizeBy: none
+		sourceColumn: AccountKey
+
+	column AccountName
+		dataType: string
+		lineageTag: 3391d23b-fe49-4529-8794-49cac8cad6c2
+		summarizeBy: none
+		sourceColumn: AccountName
+
+	column Statement
+		dataType: string
+		lineageTag: 37e4da4e-594f-42f2-abf4-ad4c6a85b19a
+		summarizeBy: none
+		sourceColumn: Statement
+
+	column AccountGroup
+		dataType: string
+		lineageTag: 08afb92c-4994-4789-828d-4d28e4b0375a
+		summarizeBy: none
+		sourceColumn: AccountGroup
+
+	column PLLevel
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 182cab59-55c7-4899-bc26-fd939cc85e3b
+		summarizeBy: none
+		sourceColumn: PLLevel
+
+	column IsCash
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: dcc1a8ae-1aff-472a-a685-e4bf92738e32
+		summarizeBy: none
+		sourceColumn: IsCash
+
+	column BSClass
+		dataType: string
+		lineageTag: 03b6b205-4c39-4278-9bfd-6d68ea59234e
+		summarizeBy: none
+		sourceColumn: BSClass
+
+	column CFClass
+		dataType: string
+		lineageTag: 00df6ee6-d727-46d0-b4b0-abd96aefe6bf
+		summarizeBy: none
+		sourceColumn: CFClass
+
+	partition DimAccount-partition = m
+		mode: import
+		source =
+				let
+				    Source = Csv.Document(File.Contents(DataFolderPath & "DimAccount.csv"), [Delimiter = ",", Encoding = 65001, QuoteStyle = QuoteStyle.Csv]),
+				    #"Promoted Headers" = Table.PromoteHeaders(Source, [PromoteAllScalars = true]),
+				    #"Changed Type" = Table.TransformColumnTypes(#"Promoted Headers", {{"AccountKey", Int64.Type}, {"AccountName", type text}, {"Statement", type text}, {"AccountGroup", type text}, {"PLLevel", Int64.Type}, {"IsCash", Int64.Type}, {"BSClass", type text}, {"CFClass", type text}}, "en-US")
+				in
+				    #"Changed Type"
+
+	annotation PBI_ResultType = Table
+

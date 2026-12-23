@@ -1,0 +1,53 @@
+/// Closing dates for the Period slicer. Not related to facts: measures read it as an as-of date.
+table DimPeriod
+	lineageTag: d2a900c4-8cf4-458c-ace3-2895e428021e
+
+	column PeriodKey
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: dfe39fcd-6d51-4354-90f1-a9a12a1a83eb
+		summarizeBy: none
+		sourceColumn: PeriodKey
+
+	column Period
+		dataType: string
+		lineageTag: fa9af0dd-77ed-491f-8f7e-2f619dc0185d
+		summarizeBy: none
+		sourceColumn: Period
+		sortByColumn: PeriodKey
+
+	column PeriodEnd
+		dataType: dateTime
+		formatString: dd mmm yyyy
+		lineageTag: fb6a8c6e-8b60-4bd7-8749-da9411077bf7
+		summarizeBy: none
+		sourceColumn: PeriodEnd
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column FiscalYear
+		dataType: int64
+		formatString: 0
+		lineageTag: 0462b89a-aeea-4cb3-836d-450572b02888
+		summarizeBy: none
+		sourceColumn: FiscalYear
+
+	column Selectable
+		dataType: string
+		lineageTag: c1cbb096-a986-4470-86b9-92e6790bf495
+		summarizeBy: none
+		sourceColumn: Selectable
+
+	partition DimPeriod-partition = m
+		mode: import
+		source =
+				let
+				    Source = Csv.Document(File.Contents(DataFolderPath & "DimPeriod.csv"), [Delimiter = ",", Encoding = 65001, QuoteStyle = QuoteStyle.Csv]),
+				    #"Promoted Headers" = Table.PromoteHeaders(Source, [PromoteAllScalars = true]),
+				    #"Changed Type" = Table.TransformColumnTypes(#"Promoted Headers", {{"PeriodKey", Int64.Type}, {"Period", type text}, {"PeriodEnd", type date}, {"FiscalYear", Int64.Type}, {"Selectable", type text}}, "en-US")
+				in
+				    #"Changed Type"
+
+	annotation PBI_ResultType = Table
+

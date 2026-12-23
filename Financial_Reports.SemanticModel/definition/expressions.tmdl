@@ -1,0 +1,5 @@
+expression DataFolderPath = "C:\Users\Vembry Fiska\Documents\Tutorial\Financial_Reports_PBIP\DataFiles\" meta [IsParameterQuery = true, IsParameterQueryRequired = true, Type = type text]
+	lineageTag: 397c18db-b708-487c-9144-39535490db19
+
+	annotation PBI_ResultType = Text
+

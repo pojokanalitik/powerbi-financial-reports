@@ -1,0 +1,96 @@
+relationship rel-FactGL-Date
+	fromColumn: FactGL.Date
+	toColumn: DimDate.Date
+
+relationship rel-FactGL-EntityKey
+	fromColumn: FactGL.EntityKey
+	toColumn: DimEntity.EntityKey
+
+relationship rel-FactGL-AccountKey
+	fromColumn: FactGL.AccountKey
+	toColumn: DimAccount.AccountKey
+
+relationship rel-FactGL-SegmentKey
+	fromColumn: FactGL.SegmentKey
+	toColumn: DimSegment.SegmentKey
+
+relationship rel-FactPlan-Date
+	fromColumn: FactPlan.Date
+	toColumn: DimDate.Date
+
+relationship rel-FactPlan-EntityKey
+	fromColumn: FactPlan.EntityKey
+	toColumn: DimEntity.EntityKey
+
+relationship rel-FactPlan-AccountKey
+	fromColumn: FactPlan.AccountKey
+	toColumn: DimAccount.AccountKey
+
+relationship rel-FactPlan-SegmentKey
+	fromColumn: FactPlan.SegmentKey
+	toColumn: DimSegment.SegmentKey
+
+relationship rel-FactVolume-Date
+	fromColumn: FactVolume.Date
+	toColumn: DimDate.Date
+
+relationship rel-FactVolume-EntityKey
+	fromColumn: FactVolume.EntityKey
+	toColumn: DimEntity.EntityKey
+
+relationship rel-FactVolume-SegmentKey
+	fromColumn: FactVolume.SegmentKey
+	toColumn: DimSegment.SegmentKey
+
+relationship rel-FactReceivable-InvoiceDate
+	fromColumn: FactReceivable.InvoiceDate
+	toColumn: DimDate.Date
+
+relationship rel-FactReceivable-EntityKey
+	fromColumn: FactReceivable.EntityKey
+	toColumn: DimEntity.EntityKey
+
+relationship rel-FactReceivable-SegmentKey
+	fromColumn: FactReceivable.SegmentKey
+	toColumn: DimSegment.SegmentKey
+
+relationship rel-FactReceivable-CustomerKey
+	fromColumn: FactReceivable.CustomerKey
+	toColumn: DimCustomer.CustomerKey
+
+relationship rel-FactPayable-BillDate
+	fromColumn: FactPayable.BillDate
+	toColumn: DimDate.Date
+
+relationship rel-FactPayable-EntityKey
+	fromColumn: FactPayable.EntityKey
+	toColumn: DimEntity.EntityKey
+
+relationship rel-FactPayable-VendorKey
+	fromColumn: FactPayable.VendorKey
+	toColumn: DimVendor.VendorKey
+
+relationship rel-FactFacility-Date
+	fromColumn: FactFacility.Date
+	toColumn: DimDate.Date
+
+relationship rel-FactFacility-EntityKey
+	fromColumn: FactFacility.EntityKey
+	toColumn: DimEntity.EntityKey
+
+relationship rel-FactFacility-FacilityKey
+	fromColumn: FactFacility.FacilityKey
+	toColumn: DimFacility.FacilityKey
+
+relationship rel-FactCashForecast-EntityKey
+	fromColumn: FactCashForecast.EntityKey
+	toColumn: DimEntity.EntityKey
+
+relationship rel-FactCashForecast-WeekNo
+	fromColumn: FactCashForecast.WeekNo
+	toColumn: DimWeek.WeekNo
+
+relationship rel-MapLineAccount-LineKey
+	fromColumn: MapLineAccount.LineKey
+	toColumn: DimLine.LineKey
+

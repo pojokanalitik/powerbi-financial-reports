@@ -1,0 +1,7 @@
+DueKey,DueIn,MinDays,MaxDays
+1,Overdue,-9999,-1
+2,0-7 days,0,7
+3,8-14 days,8,14
+4,15-30 days,15,30
+5,31-60 days,31,60
+6,Beyond 60,61,9999

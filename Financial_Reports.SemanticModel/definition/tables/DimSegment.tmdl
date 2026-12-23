@@ -1,0 +1,37 @@
+/// Business segments.
+table DimSegment
+	lineageTag: 6a7f1992-9fee-48c0-b7e5-7cf033554d8a
+
+	column SegmentKey
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: e55e7e7f-e304-4bec-acca-96cedba5c33f
+		summarizeBy: none
+		sourceColumn: SegmentKey
+
+	column Segment
+		dataType: string
+		lineageTag: ef8cc45f-404a-4cda-9f67-f9d6021e0263
+		summarizeBy: none
+		sourceColumn: Segment
+		sortByColumn: SegmentKey
+
+	column SegmentType
+		dataType: string
+		lineageTag: 28f1bb6c-ebf7-49ed-879a-727be5c30e47
+		summarizeBy: none
+		sourceColumn: SegmentType
+
+	partition DimSegment-partition = m
+		mode: import
+		source =
+				let
+				    Source = Csv.Document(File.Contents(DataFolderPath & "DimSegment.csv"), [Delimiter = ",", Encoding = 65001, QuoteStyle = QuoteStyle.Csv]),
+				    #"Promoted Headers" = Table.PromoteHeaders(Source, [PromoteAllScalars = true]),
+				    #"Changed Type" = Table.TransformColumnTypes(#"Promoted Headers", {{"SegmentKey", Int64.Type}, {"Segment", type text}, {"SegmentType", type text}}, "en-US")
+				in
+				    #"Changed Type"
+
+	annotation PBI_ResultType = Table
+

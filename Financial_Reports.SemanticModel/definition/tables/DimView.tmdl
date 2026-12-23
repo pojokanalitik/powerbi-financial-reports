@@ -1,0 +1,25 @@
+/// Period view for flow statements: month, quarter or year to date.
+table DimView
+	lineageTag: 0f160a5d-8ef7-4907-866d-2077e7f7962a
+
+	column ViewNo
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 7c2144b0-5149-4e36-a9b9-f1edd61e3321
+		summarizeBy: none
+		sourceColumn: ViewNo
+
+	column View
+		dataType: string
+		lineageTag: 1c44642e-0e27-4a09-80bc-e3fce0f21bc5
+		summarizeBy: none
+		sourceColumn: View
+		sortByColumn: ViewNo
+
+	partition DimView-partition = m
+		mode: import
+		source = #table(type table [ViewNo = Int64.Type, View = text], {{1, "Month"}, {2, "Quarter"}, {3, "YTD"}})
+
+	annotation PBI_ResultType = Table
+

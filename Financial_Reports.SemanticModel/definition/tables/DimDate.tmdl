@@ -1,0 +1,79 @@
+/// Daily calendar.
+table DimDate
+	lineageTag: ab4f025f-2836-43d1-9084-3c888301c885
+	dataCategory: Time
+
+	column Date
+		dataType: dateTime
+		isKey
+		formatString: dd mmm yyyy
+		lineageTag: 99dd1fcf-0f38-47fb-babf-44f07e195845
+		summarizeBy: none
+		sourceColumn: Date
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column Year
+		dataType: int64
+		formatString: 0
+		lineageTag: 3c45b0a1-1d93-4d15-9e3b-353f4f5e1aaf
+		summarizeBy: none
+		sourceColumn: Year
+
+	column Quarter
+		dataType: string
+		lineageTag: 9733c268-5367-489b-b4df-b5723f06ba42
+		summarizeBy: none
+		sourceColumn: Quarter
+
+	column MonthNo
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 686b7b29-c29f-43b2-a46a-9e062cd3471b
+		summarizeBy: none
+		sourceColumn: MonthNo
+
+	column Month
+		dataType: string
+		lineageTag: dad1421c-f0be-4d52-b4f2-0e2663395a47
+		summarizeBy: none
+		sourceColumn: Month
+		sortByColumn: MonthNo
+
+	column MonthYear
+		dataType: string
+		lineageTag: 970c4a7f-b77a-43f7-99e2-e9279e8d9318
+		summarizeBy: none
+		sourceColumn: MonthYear
+		sortByColumn: YearMonthKey
+
+	column YearMonthKey
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 1fafa450-d77a-4e55-99ae-c0a523149d99
+		summarizeBy: none
+		sourceColumn: YearMonthKey
+
+	column MonthEnd
+		dataType: dateTime
+		formatString: dd mmm yyyy
+		lineageTag: bb5a88c3-aff4-4d4a-8bf7-0338cf934607
+		summarizeBy: none
+		sourceColumn: MonthEnd
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	partition DimDate-partition = m
+		mode: import
+		source =
+				let
+				    Source = Csv.Document(File.Contents(DataFolderPath & "DimDate.csv"), [Delimiter = ",", Encoding = 65001, QuoteStyle = QuoteStyle.Csv]),
+				    #"Promoted Headers" = Table.PromoteHeaders(Source, [PromoteAllScalars = true]),
+				    #"Changed Type" = Table.TransformColumnTypes(#"Promoted Headers", {{"Date", type date}, {"Year", Int64.Type}, {"Quarter", type text}, {"MonthNo", Int64.Type}, {"Month", type text}, {"MonthYear", type text}, {"YearMonthKey", Int64.Type}, {"MonthEnd", type date}}, "en-US")
+				in
+				    #"Changed Type"
+
+	annotation PBI_ResultType = Table
+

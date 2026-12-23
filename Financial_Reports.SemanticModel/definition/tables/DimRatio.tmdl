@@ -1,0 +1,65 @@
+/// Ratio list with targets.
+table DimRatio
+	lineageTag: 199b90cb-8cc7-4570-849d-9f68a7ec0714
+
+	column RatioKey
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 3ea13dfc-1699-4108-a175-1ec668638c94
+		summarizeBy: none
+		sourceColumn: RatioKey
+
+	column Ratio
+		dataType: string
+		lineageTag: aeacbaf4-3f9f-4fb6-8f88-2f04c76dbe4e
+		summarizeBy: none
+		sourceColumn: Ratio
+		sortByColumn: RatioKey
+
+	column Category
+		dataType: string
+		lineageTag: 841985f3-ef6d-40b0-9cfd-6621752602d9
+		summarizeBy: none
+		sourceColumn: Category
+
+	column Target
+		dataType: decimal
+		isHidden
+		formatString: #,##0.00
+		lineageTag: 11f2254d-4f7b-4eab-a655-543e61680c61
+		summarizeBy: none
+		sourceColumn: Target
+
+	column BetterWhen
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 6ed524af-7912-4a72-85d9-a0f7e6a9ae88
+		summarizeBy: none
+		sourceColumn: BetterWhen
+
+	column Unit
+		dataType: string
+		lineageTag: ebb24d06-ed9b-43da-bc5f-dbd58573ecf5
+		summarizeBy: none
+		sourceColumn: Unit
+
+	column Definition
+		dataType: string
+		lineageTag: 28a7af20-8e9d-4944-bb62-04d1a59fc9fb
+		summarizeBy: none
+		sourceColumn: Definition
+
+	partition DimRatio-partition = m
+		mode: import
+		source =
+				let
+				    Source = Csv.Document(File.Contents(DataFolderPath & "DimRatio.csv"), [Delimiter = ",", Encoding = 65001, QuoteStyle = QuoteStyle.Csv]),
+				    #"Promoted Headers" = Table.PromoteHeaders(Source, [PromoteAllScalars = true]),
+				    #"Changed Type" = Table.TransformColumnTypes(#"Promoted Headers", {{"RatioKey", Int64.Type}, {"Ratio", type text}, {"Category", type text}, {"Target", Currency.Type}, {"BetterWhen", Int64.Type}, {"Unit", type text}, {"Definition", type text}}, "en-US")
+				in
+				    #"Changed Type"
+
+	annotation PBI_ResultType = Table
+

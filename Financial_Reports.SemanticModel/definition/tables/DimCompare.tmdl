@@ -1,0 +1,25 @@
+/// Comparator for every variance.
+table DimCompare
+	lineageTag: 1a1f458d-4061-40bb-be71-dc209bc57d9a
+
+	column CompareNo
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 7c1f6aa1-a6d0-4d7c-985e-55808d38f67d
+		summarizeBy: none
+		sourceColumn: CompareNo
+
+	column Comparator
+		dataType: string
+		lineageTag: 5e6b8306-a767-4f74-b0bd-ebac32b20afc
+		summarizeBy: none
+		sourceColumn: Comparator
+		sortByColumn: CompareNo
+
+	partition DimCompare-partition = m
+		mode: import
+		source = #table(type table [CompareNo = Int64.Type, Comparator = text], {{1, "Budget"}, {2, "Prior year"}})
+
+	annotation PBI_ResultType = Table
+
