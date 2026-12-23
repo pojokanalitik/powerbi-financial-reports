@@ -1,0 +1,17 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/pagesMetadata/1.0.0/schema.json",
+  "pageOrder": [
+    "pg01executive0000000",
+    "pg02profitloss000000",
+    "pg03pldrivers0000000",
+    "pg04plprofit00000000",
+    "pg05planning00000000",
+    "pg06balancesheet0000",
+    "pg07cashflow00000000",
+    "pg08liquidity0000000",
+    "pg09receivables00000",
+    "pg10payables00000000",
+    "pg11ratios0000000000"
+  ],
+  "activePageName": "pg01executive0000000"
+}
